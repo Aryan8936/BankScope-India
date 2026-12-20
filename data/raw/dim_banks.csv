@@ -1,0 +1,11 @@
+bank_id,bank_name,short_code,bank_group,is_dsib,hq_city,est_year
+SBI,State Bank of India,SBI,Public Sector,Yes,Mumbai,1955
+BOB,Bank of Baroda,BoB,Public Sector,No,Vadodara,1908
+PNB,Punjab National Bank,PNB,Public Sector,No,New Delhi,1894
+CAN,Canara Bank,Canara,Public Sector,No,Bengaluru,1906
+UBI,Union Bank of India,Union Bank,Public Sector,No,Mumbai,1919
+HDFC,HDFC Bank,HDFC,Private Sector,Yes,Mumbai,1994
+ICICI,ICICI Bank,ICICI,Private Sector,Yes,Mumbai,1994
+AXIS,Axis Bank,Axis,Private Sector,No,Mumbai,1993
+KOTAK,Kotak Mahindra Bank,Kotak,Private Sector,No,Mumbai,2003
+INDUS,IndusInd Bank,IndusInd,Private Sector,No,Mumbai,1994

@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BankScope India – Banking Performance &amp; Credit Risk Analytics | Aryan Singh</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #F8FAFC; color: #0F172A; }
+    .tab-btn.active { background-color: #0F2942; color: #FFFFFF; box-shadow: 0 1px 3px rgba(15,41,66,0.25); }
+    .tab-btn:not(.active) { color: #334155; }
+    .tab-btn:not(.active):hover { background-color: #E2E8F0; color: #0F172A; }
+    .sortable:hover { background-color: #F1F5F9; cursor: pointer; }
+    input[type="range"] { accent-color: #0D9488; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Top Navigation & Brand Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-teal-500/20 border border-teal-400/40 flex items-center justify-center shrink-0">
+          <i data-lucide="landmark" class="w-5 h-5 text-teal-300"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">BankScope India</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-200 border border-teal-500/30 font-medium">FY22–FY25 Panel</span>
+          </div>
+          <p class="text-xs text-slate-300">Banking Performance &amp; Credit Risk Analytics &bull; Prepared by <span class="font-semibold text-white">Aryan Singh</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <select id="quarterFilter" aria-label="Select Fiscal Quarter" class="bg-slate-800 text-slate-100 text-xs sm:text-sm rounded-lg px-3 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400"></select>
+        <select id="sectorFilter" aria-label="Filter Bank Sector" class="bg-slate-800 text-slate-100 text-xs sm:text-sm rounded-lg px-3 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400">
+          <option value="ALL">All Banks (10)</option>
+          <option value="Public Sector">Public Sector (5)</option>
+          <option value="Private Sector">Private Sector (5)</option>
+        </select>
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Export CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sub-Navigation Tabs -->
+  <div class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+      <nav class="flex items-center gap-1.5 flex-wrap" role="tablist" aria-label="Dashboard Views">
+        <button type="button" data-tab="overview" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Executive Overview</span>
+        </button>
+        <button type="button" data-tab="sector" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="scale" class="w-4 h-4"></i><span>Public vs. Private</span>
+        </button>
+        <button type="button" data-tab="risk" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="activity" class="w-4 h-4"></i><span>Lending &amp; Risk Lens</span>
+        </button>
+        <button type="button" data-tab="scorecard" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="award" class="w-4 h-4"></i><span>Comparison Scorecard</span>
+        </button>
+      </nav>
+      <div id="activeScopeBadge" class="text-xs text-slate-500 font-medium"></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-lg shadow-lg border border-slate-700"></div>
+
+    <!-- ==================== TAB 1: EXECUTIVE OVERVIEW ==================== -->
+    <section id="tab-overview" class="space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Total Gross Advances</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <div id="kpiAdvances" class="text-2xl font-bold text-slate-900 mt-1.5">—</div>
+          <div id="kpiAdvancesSub" class="text-xs text-slate-500 mt-1">—</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Total Deposits</span>
+            <i data-lucide="piggy-bank" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <div id="kpiDeposits" class="text-2xl font-bold text-slate-900 mt-1.5">—</div>
+          <div id="kpiDepositsSub" class="text-xs text-slate-500 mt-1">—</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Weighted CD Ratio</span>
+            <i data-lucide="gauge" class="w-4 h-4 text-teal-600"></i>
+          </div>
+          <div id="kpiCdRatio" class="text-2xl font-bold text-slate-900 mt-1.5">—</div>
+          <div id="kpiCdSub" class="text-xs text-slate-500 mt-1">—</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Weighted Gross NPA</span>
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <div id="kpiGnpa" class="text-2xl font-bold text-slate-900 mt-1.5">—</div>
+          <div id="kpiGnpaSub" class="text-xs text-slate-500 mt-1">—</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Weighted Net NPA</span>
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div id="kpiNnpa" class="text-2xl font-bold text-slate-900 mt-1.5">—</div>
+          <div id="kpiNnpaSub" class="text-xs text-slate-500 mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Bank-Wise Credit vs. Deposit Growth (YoY %)</h2>
+              <p id="growthChartSubtitle" class="text-xs text-slate-500">Selected quarter comparison</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="growthBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Aggregate Advances &amp; Deposits Trajectory (₹ Lakh Cr)</h2>
+              <p class="text-xs text-slate-500">Quarterly progression Q1 FY2022 – Q4 FY2025</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="balanceTrendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Bank Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Bank-Level Performance Matrix</h2>
+            <p class="text-xs text-slate-500">Click any column header to sort &bull; Click any bank row for a 16-quarter deep dive</p>
+          </div>
+          <input id="bankSearchInput" type="text" placeholder="Filter bank name..." class="text-xs sm:text-sm px-3 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 w-full sm:w-56" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4 sortable" data-sort="bank_name">Bank</th>
+                <th class="py-3 px-3 sortable" data-sort="bank_group">Sector</th>
+                <th class="py-3 px-3 text-right sortable" data-sort="gross_advances_cr">Advances (₹ Cr)</th>
+                <th class="py-3 px-3 text-right sortable" data-sort="credit_growth_yoy_pct">Credit YoY</th>
+                <th class="py-3 px-3 text-right sortable" data-sort="deposit_growth_yoy_pct">Deposit YoY</th>
+                <th class="py-3 px-3 text-right sortable" data-sort="cd_ratio_pct">CD Ratio</th>
+                <th class="py-3 px-3 text-right sortable" data-sort="gnpa_pct">GNPA %</th>
+                <th class="py-3 px-3 text-right sortable" data-sort="nnpa_pct">NNPA %</th>
+                <th class="py-3 px-3 text-right sortable" data-sort="roa_pct">ROA %</th>
+                <th class="py-3 px-4">CD Liquidity Band</th>
+              </tr>
+            </thead>
+            <tbody id="bankTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PUBLIC VS PRIVATE ==================== -->
+    <section id="tab-sector" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-900">Weighted Gross NPA Trajectory: Public vs. Private (%)</h2>
+          <p class="text-xs text-slate-500 mb-3">Balance-sheet-weighted GNPA across 16 quarters</p>
+          <div class="relative h-72">
+            <canvas id="sectorGnpaChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-900">Weighted Net NPA Trajectory: Public vs. Private (%)</h2>
+          <p class="text-xs text-slate-500 mb-3">Rapid post-provisioning convergence below 0.70%</p>
+          <div class="relative h-72">
+            <canvas id="sectorNnpaChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-900">FY2025 Mean Performance Comparison</h2>
+          <p class="text-xs text-slate-500 mb-3">Private vs. Public sector averages</p>
+          <div class="relative h-72">
+            <canvas id="sectorBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Statistical Hypothesis Testing (FY2025 Welch's Two-Sample t-Test)</h2>
+            <p class="text-xs text-slate-500">Verified SciPy output comparing Public Sector vs. Private Sector quarterly observations</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                  <th class="py-3 px-4">Metric</th>
+                  <th class="py-3 px-3 text-right">Public Mean</th>
+                  <th class="py-3 px-3 text-right">Private Mean</th>
+                  <th class="py-3 px-3 text-right">Spread (Pvt − Pub)</th>
+                  <th class="py-3 px-3 text-right">Welch p-value</th>
+                </tr>
+              </thead>
+              <tbody id="welchTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LENDING & RISK LENS ==================== -->
+    <section id="tab-risk" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Lending Growth vs. Asset Quality Relationship</h2>
+              <p class="text-xs text-slate-500">Quarterly panel observations (FY23–FY25, n = 120) with OLS linear fit</p>
+            </div>
+            <select id="scatterMode" aria-label="Select Correlation Pair" class="text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="credit_vs_gnpa">Credit Growth YoY % vs. GNPA %</option>
+              <option value="cd_vs_roa">CD Ratio % vs. ROA %</option>
+              <option value="cd_vs_gnpa">CD Ratio % vs. GNPA %</option>
+            </select>
+          </div>
+          <div class="relative h-80">
+            <canvas id="riskScatterChart"></canvas>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Verified Correlation Metrics</h3>
+            <div id="corrStatsCards" class="space-y-3"></div>
+          </div>
+          <div class="bg-slate-900 text-slate-100 rounded-xl p-5 shadow-sm">
+            <div class="flex items-center gap-2 text-teal-300 text-xs font-semibold uppercase tracking-wider mb-1.5">
+              <i data-lucide="info" class="w-4 h-4"></i><span>Key Risk Insight</span>
+            </div>
+            <p class="text-xs leading-relaxed text-slate-200">
+              Contemporaneous credit growth correlates negatively with GNPA (r = &minus;0.3457), because cleaner banks expand faster. However, <strong>4-quarter lagged credit growth</strong> shows a positive correlation with subsequent GNPA change (r = +0.3891, Spearman &rho; = +0.7006), underscoring why credit-risk teams monitor lagged loan growth alongside underwriting quality.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Year CAGR & Trend Slopes -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h2 class="text-sm font-bold text-slate-900">3-Year Compound Growth (CAGR) &amp; Quarterly Trend Slopes (FY22–FY25)</h2>
+          <p class="text-xs text-slate-500">Linear regression slopes (percentage points per quarter) across 16 quarters</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4">Bank</th>
+                <th class="py-3 px-3">Sector</th>
+                <th class="py-3 px-3 text-right">Credit 3Y CAGR</th>
+                <th class="py-3 px-3 text-right">Deposit 3Y CAGR</th>
+                <th class="py-3 px-3 text-right">GNPA Slope / Qtr</th>
+                <th class="py-3 px-3 text-right">CD Ratio Slope / Qtr</th>
+                <th class="py-3 px-4 text-right">ROA Slope / Qtr</th>
+              </tr>
+            </thead>
+            <tbody id="trendsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: TRANSPARENT SCORECARD ==================== -->
+    <section id="tab-scorecard" class="hidden space-y-6">
+      <!-- Governance Banner -->
+      <div class="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-start gap-3">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+        <div class="text-xs sm:text-sm text-amber-950">
+          <span class="font-bold">Methodology &amp; Governance Disclosure:</span> This scorecard is a <strong>transparent, rules-based comparative benchmarking index (0–100)</strong> constructed from documented financial ratios (Q4 FY2025 &amp; FY2025 averages). It is <strong>not</strong> a predictive credit-risk or Probability of Default (PD) model, as no labelled default outcomes are used for supervised training or validation.
+        </div>
+      </div>
+
+      <!-- Interactive Weight Sliders + Leaderboard Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Pillar Weight Simulator</h2>
+              <p class="text-xs text-slate-500">Adjust weights to test sensitivity (auto-normalized to 100%)</p>
+            </div>
+            <button id="resetWeightsBtn" type="button" class="text-xs font-semibold text-teal-700 hover:text-teal-900 underline">Reset</button>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <div class="flex justify-between font-medium mb-1"><span>Asset Quality (GNPA / NNPA)</span><span id="lblW1" class="font-bold text-slate-900">30%</span></div>
+              <input id="wAsset" type="range" min="0" max="60" value="30" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between font-medium mb-1"><span>Growth Balance (Credit / Deposit)</span><span id="lblW2" class="font-bold text-slate-900">20%</span></div>
+              <input id="wGrowth" type="range" min="0" max="60" value="20" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between font-medium mb-1"><span>Profitability (ROA / NIM)</span><span id="lblW3" class="font-bold text-slate-900">20%</span></div>
+              <input id="wProfit" type="range" min="0" max="60" value="20" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between font-medium mb-1"><span>Liquidity &amp; CD Discipline</span><span id="lblW4" class="font-bold text-slate-900">15%</span></div>
+              <input id="wLiq" type="range" min="0" max="60" value="15" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between font-medium mb-1"><span>Capital &amp; Provisioning Buffers</span><span id="lblW5" class="font-bold text-slate-900">15%</span></div>
+              <input id="wBuf" type="range" min="0" max="60" value="15" class="w-full" />
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 text-xs text-slate-500 flex justify-between">
+            <span>Effective Total Weight:</span>
+            <span class="font-bold text-teal-700">100.0%</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-900">BankScope India Composite Leaderboard (0–100)</h2>
+          <p class="text-xs text-slate-500 mb-3">Dynamically updates when pillar weights change &bull; Navy = Public Sector, Teal = Private Sector</p>
+          <div class="relative h-80">
+            <canvas id="scorecardBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Scorecard Breakdown Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h2 class="text-sm font-bold text-slate-900">Transparent 5-Pillar Scorecard Decomposition</h2>
+          <p class="text-xs text-slate-500">All pillar scores scaled 0–100 on Q4 FY2025 &amp; FY2025 peer benchmarks</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4">Rank</th>
+                <th class="py-3 px-3">Bank</th>
+                <th class="py-3 px-3">Sector</th>
+                <th class="py-3 px-3 text-right">Composite</th>
+                <th class="py-3 px-3">Tier</th>
+                <th class="py-3 px-3 text-right">Asset Qual.</th>
+                <th class="py-3 px-3 text-right">Growth</th>
+                <th class="py-3 px-3 text-right">Profitability</th>
+                <th class="py-3 px-3 text-right">Liquidity</th>
+                <th class="py-3 px-4 text-right">Buffers</th>
+              </tr>
+            </thead>
+            <tbody id="scorecardTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bank Deep-Dive Modal -->
+  <div id="bankModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="modalBankTitle" class="text-base font-bold">Bank Name</h3>
+          <p id="modalBankSub" class="text-xs text-slate-300">Sector &bull; 16-Quarter Profile</p>
+        </div>
+        <button id="closeModalBtn" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="modalKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div class="relative h-60">
+          <canvas id="modalBankChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 py-6 text-xs text-slate-500 flex flex-col sm:flex-row justify-between gap-2 border-t border-slate-200 mt-4">
+    <div><strong>BankScope India</strong> &bull; Built by <strong>Aryan Singh</strong> &bull; Banking Performance &amp; Credit Risk Analytics</div>
+    <div>Source Framework: RBI Database on Indian Economy (DBIE) &amp; FY22–FY25 Calibrated Starter Panel (₹ Crore)</div>
+  </footer>
+
+  <script>
+    const DATA = {"quarterly":[{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":610715.65,"total_deposits_cr":715641.73,"gross_npa_cr":23268.27,"net_npa_cr":7267.52,"gnpa_pct":3.81,"nnpa_pct":1.19,"pcr_pct":68.77,"casa_ratio_pct":42.9,"roa_pct":1.15,"nim_pct":3.47,"crar_pct":18.89,"cd_ratio_pct":85.34,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":638677.43,"total_deposits_cr":738030.1,"gross_npa_cr":22481.45,"net_npa_cr":6833.85,"gnpa_pct":3.52,"nnpa_pct":1.07,"pcr_pct":69.6,"casa_ratio_pct":42.94,"roa_pct":1.19,"nim_pct":3.49,"crar_pct":18.88,"cd_ratio_pct":86.54,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":660170.16,"total_deposits_cr":764896.46,"gross_npa_cr":21719.6,"net_npa_cr":6535.68,"gnpa_pct":3.29,"nnpa_pct":0.99,"pcr_pct":69.91,"casa_ratio_pct":42.41,"roa_pct":1.25,"nim_pct":3.58,"crar_pct":18.7,"cd_ratio_pct":86.31,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":684409.46,"total_deposits_cr":790646.21,"gross_npa_cr":20942.93,"net_npa_cr":6296.57,"gnpa_pct":3.06,"nnpa_pct":0.92,"pcr_pct":69.93,"casa_ratio_pct":42.5,"roa_pct":1.29,"nim_pct":3.55,"crar_pct":18.75,"cd_ratio_pct":86.56,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":702790.23,"total_deposits_cr":812830.96,"gross_npa_cr":20240.36,"net_npa_cr":5833.16,"gnpa_pct":2.88,"nnpa_pct":0.83,"pcr_pct":71.18,"casa_ratio_pct":42.62,"roa_pct":1.34,"nim_pct":3.59,"crar_pct":18.68,"cd_ratio_pct":86.46,"credit_growth_yoy_pct":15.08,"deposit_growth_yoy_pct":13.58,"credit_deposit_growth_gap_pp":1.5,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":730969.31,"total_deposits_cr":847576.66,"gross_npa_cr":19443.78,"net_npa_cr":5555.37,"gnpa_pct":2.66,"nnpa_pct":0.76,"pcr_pct":71.43,"casa_ratio_pct":42.36,"roa_pct":1.33,"nim_pct":3.6,"crar_pct":18.41,"cd_ratio_pct":86.24,"credit_growth_yoy_pct":14.45,"deposit_growth_yoy_pct":14.84,"credit_deposit_growth_gap_pp":-0.39,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":760649.35,"total_deposits_cr":869099.07,"gross_npa_cr":19092.3,"net_npa_cr":5552.74,"gnpa_pct":2.51,"nnpa_pct":0.73,"pcr_pct":70.92,"casa_ratio_pct":42.68,"roa_pct":1.44,"nim_pct":3.72,"crar_pct":18.01,"cd_ratio_pct":87.52,"credit_growth_yoy_pct":15.22,"deposit_growth_yoy_pct":13.62,"credit_deposit_growth_gap_pp":1.6,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":794488.06,"total_deposits_cr":904873.44,"gross_npa_cr":18352.67,"net_npa_cr":5164.17,"gnpa_pct":2.31,"nnpa_pct":0.65,"pcr_pct":71.86,"casa_ratio_pct":41.97,"roa_pct":1.54,"nim_pct":3.69,"crar_pct":18.15,"cd_ratio_pct":87.8,"credit_growth_yoy_pct":16.08,"deposit_growth_yoy_pct":14.45,"credit_deposit_growth_gap_pp":1.63,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":810129.01,"total_deposits_cr":930539.37,"gross_npa_cr":17336.76,"net_npa_cr":4941.79,"gnpa_pct":2.14,"nnpa_pct":0.61,"pcr_pct":71.5,"casa_ratio_pct":42.28,"roa_pct":1.58,"nim_pct":3.74,"crar_pct":18.05,"cd_ratio_pct":87.06,"credit_growth_yoy_pct":15.27,"deposit_growth_yoy_pct":14.48,"credit_deposit_growth_gap_pp":0.79,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":839331.85,"total_deposits_cr":961389.43,"gross_npa_cr":16954.5,"net_npa_cr":4784.19,"gnpa_pct":2.02,"nnpa_pct":0.57,"pcr_pct":71.78,"casa_ratio_pct":41.79,"roa_pct":1.59,"nim_pct":3.79,"crar_pct":17.99,"cd_ratio_pct":87.3,"credit_growth_yoy_pct":14.82,"deposit_growth_yoy_pct":13.43,"credit_deposit_growth_gap_pp":1.39,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":874337.29,"total_deposits_cr":992951.19,"gross_npa_cr":16262.67,"net_npa_cr":4021.95,"gnpa_pct":1.86,"nnpa_pct":0.46,"pcr_pct":75.27,"casa_ratio_pct":41.7,"roa_pct":1.46,"nim_pct":3.73,"crar_pct":17.77,"cd_ratio_pct":88.05,"credit_growth_yoy_pct":14.95,"deposit_growth_yoy_pct":14.25,"credit_deposit_growth_gap_pp":0.7,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":917117.43,"total_deposits_cr":1032078.4,"gross_npa_cr":15591.0,"net_npa_cr":4493.88,"gnpa_pct":1.7,"nnpa_pct":0.49,"pcr_pct":71.18,"casa_ratio_pct":41.24,"roa_pct":1.74,"nim_pct":3.83,"crar_pct":17.64,"cd_ratio_pct":88.86,"credit_growth_yoy_pct":15.44,"deposit_growth_yoy_pct":14.06,"credit_deposit_growth_gap_pp":1.38,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":939104.28,"total_deposits_cr":1062472.56,"gross_npa_cr":14743.94,"net_npa_cr":4038.15,"gnpa_pct":1.57,"nnpa_pct":0.43,"pcr_pct":72.61,"casa_ratio_pct":41.25,"roa_pct":1.64,"nim_pct":3.86,"crar_pct":17.37,"cd_ratio_pct":88.39,"credit_growth_yoy_pct":15.92,"deposit_growth_yoy_pct":14.18,"credit_deposit_growth_gap_pp":1.74,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":973860.13,"total_deposits_cr":1097917.91,"gross_npa_cr":14315.74,"net_npa_cr":3798.05,"gnpa_pct":1.47,"nnpa_pct":0.39,"pcr_pct":73.47,"casa_ratio_pct":41.18,"roa_pct":1.76,"nim_pct":3.86,"crar_pct":17.2,"cd_ratio_pct":88.7,"credit_growth_yoy_pct":16.03,"deposit_growth_yoy_pct":14.2,"credit_deposit_growth_gap_pp":1.83,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":1009363.56,"total_deposits_cr":1133352.35,"gross_npa_cr":13525.47,"net_npa_cr":3734.65,"gnpa_pct":1.34,"nnpa_pct":0.37,"pcr_pct":72.39,"casa_ratio_pct":41.12,"roa_pct":1.72,"nim_pct":3.95,"crar_pct":17.29,"cd_ratio_pct":89.06,"credit_growth_yoy_pct":15.44,"deposit_growth_yoy_pct":14.14,"credit_deposit_growth_gap_pp":1.3,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":1054878.1,"total_deposits_cr":1184577.26,"gross_npa_cr":13080.49,"net_npa_cr":3481.1,"gnpa_pct":1.24,"nnpa_pct":0.33,"pcr_pct":73.39,"casa_ratio_pct":40.69,"roa_pct":1.81,"nim_pct":4.0,"crar_pct":17.25,"cd_ratio_pct":89.05,"credit_growth_yoy_pct":15.02,"deposit_growth_yoy_pct":14.78,"credit_deposit_growth_gap_pp":0.24,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":710107.02,"total_deposits_cr":928728.19,"gross_npa_cr":62844.47,"net_npa_cr":21374.22,"gnpa_pct":8.85,"nnpa_pct":3.01,"pcr_pct":65.99,"casa_ratio_pct":43.42,"roa_pct":0.41,"nim_pct":2.98,"crar_pct":15.28,"cd_ratio_pct":76.46,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":740224.54,"total_deposits_cr":961297.99,"gross_npa_cr":60328.3,"net_npa_cr":20430.2,"gnpa_pct":8.15,"nnpa_pct":2.76,"pcr_pct":66.13,"casa_ratio_pct":43.14,"roa_pct":0.43,"nim_pct":2.96,"crar_pct":15.49,"cd_ratio_pct":77.0,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":762160.79,"total_deposits_cr":986042.92,"gross_npa_cr":56171.25,"net_npa_cr":18520.51,"gnpa_pct":7.37,"nnpa_pct":2.43,"pcr_pct":67.03,"casa_ratio_pct":43.16,"roa_pct":0.52,"nim_pct":3.04,"crar_pct":15.4,"cd_ratio_pct":77.29,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":794995.31,"total_deposits_cr":1023136.73,"gross_npa_cr":53582.68,"net_npa_cr":17489.9,"gnpa_pct":6.74,"nnpa_pct":2.2,"pcr_pct":67.36,"casa_ratio_pct":42.63,"roa_pct":0.61,"nim_pct":3.03,"crar_pct":15.44,"cd_ratio_pct":77.7,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":811567.25,"total_deposits_cr":1044314.21,"gross_npa_cr":50479.48,"net_npa_cr":15744.4,"gnpa_pct":6.22,"nnpa_pct":1.94,"pcr_pct":68.81,"casa_ratio_pct":42.67,"roa_pct":0.58,"nim_pct":3.09,"crar_pct":15.69,"cd_ratio_pct":77.71,"credit_growth_yoy_pct":14.29,"deposit_growth_yoy_pct":12.45,"credit_deposit_growth_gap_pp":1.84,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":845502.2,"total_deposits_cr":1077441.96,"gross_npa_cr":47348.12,"net_npa_cr":14796.29,"gnpa_pct":5.6,"nnpa_pct":1.75,"pcr_pct":68.75,"casa_ratio_pct":42.01,"roa_pct":0.62,"nim_pct":3.0,"crar_pct":15.72,"cd_ratio_pct":78.47,"credit_growth_yoy_pct":14.22,"deposit_growth_yoy_pct":12.08,"credit_deposit_growth_gap_pp":2.14,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":880569.03,"total_deposits_cr":1110005.91,"gross_npa_cr":45173.19,"net_npa_cr":13824.93,"gnpa_pct":5.13,"nnpa_pct":1.57,"pcr_pct":69.4,"casa_ratio_pct":42.42,"roa_pct":0.72,"nim_pct":3.04,"crar_pct":15.9,"cd_ratio_pct":79.33,"credit_growth_yoy_pct":15.54,"deposit_growth_yoy_pct":12.57,"credit_deposit_growth_gap_pp":2.97,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":917477.68,"total_deposits_cr":1156760.98,"gross_npa_cr":43029.7,"net_npa_cr":12661.19,"gnpa_pct":4.69,"nnpa_pct":1.38,"pcr_pct":70.58,"casa_ratio_pct":41.27,"roa_pct":0.83,"nim_pct":3.12,"crar_pct":15.8,"cd_ratio_pct":79.31,"credit_growth_yoy_pct":15.41,"deposit_growth_yoy_pct":13.06,"credit_deposit_growth_gap_pp":2.35,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":930906.17,"total_deposits_cr":1181290.21,"gross_npa_cr":39470.42,"net_npa_cr":11543.24,"gnpa_pct":4.24,"nnpa_pct":1.24,"pcr_pct":70.75,"casa_ratio_pct":41.77,"roa_pct":0.8,"nim_pct":3.06,"crar_pct":15.87,"cd_ratio_pct":78.8,"credit_growth_yoy_pct":14.7,"deposit_growth_yoy_pct":13.12,"credit_deposit_growth_gap_pp":1.58,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":969484.15,"total_deposits_cr":1216064.17,"gross_npa_cr":37906.83,"net_npa_cr":10955.17,"gnpa_pct":3.91,"nnpa_pct":1.13,"pcr_pct":71.1,"casa_ratio_pct":40.62,"roa_pct":0.86,"nim_pct":3.02,"crar_pct":15.8,"cd_ratio_pct":79.72,"credit_growth_yoy_pct":14.66,"deposit_growth_yoy_pct":12.87,"credit_deposit_growth_gap_pp":1.79,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":997857.27,"total_deposits_cr":1245549.29,"gross_npa_cr":35823.08,"net_npa_cr":9878.79,"gnpa_pct":3.59,"nnpa_pct":0.99,"pcr_pct":72.42,"casa_ratio_pct":41.14,"roa_pct":0.89,"nim_pct":3.05,"crar_pct":16.13,"cd_ratio_pct":80.11,"credit_growth_yoy_pct":13.32,"deposit_growth_yoy_pct":12.21,"credit_deposit_growth_gap_pp":1.11,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":1050395.53,"total_deposits_cr":1299169.68,"gross_npa_cr":34137.85,"net_npa_cr":9348.52,"gnpa_pct":3.25,"nnpa_pct":0.89,"pcr_pct":72.62,"casa_ratio_pct":40.85,"roa_pct":0.97,"nim_pct":3.07,"crar_pct":15.94,"cd_ratio_pct":80.85,"credit_growth_yoy_pct":14.49,"deposit_growth_yoy_pct":12.31,"credit_deposit_growth_gap_pp":2.18,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":1067325.77,"total_deposits_cr":1322615.18,"gross_npa_cr":32553.44,"net_npa_cr":8965.54,"gnpa_pct":3.05,"nnpa_pct":0.84,"pcr_pct":72.46,"casa_ratio_pct":40.42,"roa_pct":1.0,"nim_pct":3.01,"crar_pct":16.06,"cd_ratio_pct":80.7,"credit_growth_yoy_pct":14.65,"deposit_growth_yoy_pct":11.96,"credit_deposit_growth_gap_pp":2.69,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":1109354.48,"total_deposits_cr":1365760.01,"gross_npa_cr":29841.64,"net_npa_cr":7876.42,"gnpa_pct":2.69,"nnpa_pct":0.71,"pcr_pct":73.61,"casa_ratio_pct":39.76,"roa_pct":1.05,"nim_pct":3.02,"crar_pct":16.13,"cd_ratio_pct":81.23,"credit_growth_yoy_pct":14.43,"deposit_growth_yoy_pct":12.31,"credit_deposit_growth_gap_pp":2.12,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":1141927.21,"total_deposits_cr":1400726.05,"gross_npa_cr":27634.64,"net_npa_cr":7194.14,"gnpa_pct":2.42,"nnpa_pct":0.63,"pcr_pct":73.97,"casa_ratio_pct":41.05,"roa_pct":1.06,"nim_pct":3.02,"crar_pct":16.47,"cd_ratio_pct":81.52,"credit_growth_yoy_pct":14.44,"deposit_growth_yoy_pct":12.46,"credit_deposit_growth_gap_pp":1.98,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":1213400.96,"total_deposits_cr":1449029.93,"gross_npa_cr":27301.52,"net_npa_cr":7159.07,"gnpa_pct":2.25,"nnpa_pct":0.59,"pcr_pct":73.78,"casa_ratio_pct":40.71,"roa_pct":1.12,"nim_pct":3.06,"crar_pct":16.4,"cd_ratio_pct":83.74,"credit_growth_yoy_pct":15.52,"deposit_growth_yoy_pct":11.54,"credit_deposit_growth_gap_pp":3.98,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":677538.73,"total_deposits_cr":1019402.57,"gross_npa_cr":57658.55,"net_npa_cr":23510.59,"gnpa_pct":8.51,"nnpa_pct":3.47,"pcr_pct":59.22,"casa_ratio_pct":34.1,"roa_pct":0.39,"nim_pct":2.62,"crar_pct":13.37,"cd_ratio_pct":66.46,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":703798.37,"total_deposits_cr":1045886.16,"gross_npa_cr":55881.59,"net_npa_cr":21888.13,"gnpa_pct":7.94,"nnpa_pct":3.11,"pcr_pct":60.83,"casa_ratio_pct":34.09,"roa_pct":0.5,"nim_pct":2.74,"crar_pct":13.47,"cd_ratio_pct":67.29,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":725704.16,"total_deposits_cr":1068186.98,"gross_npa_cr":53702.11,"net_npa_cr":20247.15,"gnpa_pct":7.4,"nnpa_pct":2.79,"pcr_pct":62.3,"casa_ratio_pct":33.84,"roa_pct":0.52,"nim_pct":2.73,"crar_pct":13.86,"cd_ratio_pct":67.94,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":750895.03,"total_deposits_cr":1095629.57,"gross_npa_cr":51286.13,"net_npa_cr":18622.2,"gnpa_pct":6.83,"nnpa_pct":2.48,"pcr_pct":63.69,"casa_ratio_pct":33.24,"roa_pct":0.6,"nim_pct":2.73,"crar_pct":13.98,"cd_ratio_pct":68.54,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":770593.66,"total_deposits_cr":1119764.56,"gross_npa_cr":49317.99,"net_npa_cr":17569.54,"gnpa_pct":6.4,"nnpa_pct":2.28,"pcr_pct":64.37,"casa_ratio_pct":33.34,"roa_pct":0.58,"nim_pct":2.73,"crar_pct":13.97,"cd_ratio_pct":68.82,"credit_growth_yoy_pct":13.73,"deposit_growth_yoy_pct":9.85,"credit_deposit_growth_gap_pp":3.88,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":790561.39,"total_deposits_cr":1138776.01,"gross_npa_cr":47354.63,"net_npa_cr":16285.56,"gnpa_pct":5.99,"nnpa_pct":2.06,"pcr_pct":65.61,"casa_ratio_pct":32.65,"roa_pct":0.67,"nim_pct":2.73,"crar_pct":14.41,"cd_ratio_pct":69.42,"credit_growth_yoy_pct":12.33,"deposit_growth_yoy_pct":8.88,"credit_deposit_growth_gap_pp":3.45,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":816688.73,"total_deposits_cr":1158824.47,"gross_npa_cr":45652.9,"net_npa_cr":14863.73,"gnpa_pct":5.59,"nnpa_pct":1.82,"pcr_pct":67.44,"casa_ratio_pct":32.77,"roa_pct":0.65,"nim_pct":2.75,"crar_pct":14.6,"cd_ratio_pct":70.48,"credit_growth_yoy_pct":12.54,"deposit_growth_yoy_pct":8.49,"credit_deposit_growth_gap_pp":4.05,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":851018.75,"total_deposits_cr":1201718.92,"gross_npa_cr":44167.87,"net_npa_cr":14126.91,"gnpa_pct":5.19,"nnpa_pct":1.66,"pcr_pct":68.02,"casa_ratio_pct":32.67,"roa_pct":0.67,"nim_pct":2.83,"crar_pct":14.71,"cd_ratio_pct":70.82,"credit_growth_yoy_pct":13.33,"deposit_growth_yoy_pct":9.68,"credit_deposit_growth_gap_pp":3.65,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":867125.43,"total_deposits_cr":1218760.17,"gross_npa_cr":41795.45,"net_npa_cr":12833.46,"gnpa_pct":4.82,"nnpa_pct":1.48,"pcr_pct":69.29,"casa_ratio_pct":33.3,"roa_pct":0.85,"nim_pct":2.8,"crar_pct":14.96,"cd_ratio_pct":71.15,"credit_growth_yoy_pct":12.53,"deposit_growth_yoy_pct":8.84,"credit_deposit_growth_gap_pp":3.69,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":896518.8,"total_deposits_cr":1241139.29,"gross_npa_cr":40433.0,"net_npa_cr":11923.7,"gnpa_pct":4.51,"nnpa_pct":1.33,"pcr_pct":70.51,"casa_ratio_pct":32.55,"roa_pct":0.78,"nim_pct":2.75,"crar_pct":14.89,"cd_ratio_pct":72.23,"credit_growth_yoy_pct":13.4,"deposit_growth_yoy_pct":8.99,"credit_deposit_growth_gap_pp":4.41,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":915274.78,"total_deposits_cr":1270077.99,"gross_npa_cr":38258.49,"net_npa_cr":11166.35,"gnpa_pct":4.18,"nnpa_pct":1.22,"pcr_pct":70.81,"casa_ratio_pct":32.65,"roa_pct":0.81,"nim_pct":2.84,"crar_pct":15.29,"cd_ratio_pct":72.06,"credit_growth_yoy_pct":12.07,"deposit_growth_yoy_pct":9.6,"credit_deposit_growth_gap_pp":2.47,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":957163.95,"total_deposits_cr":1311097.54,"gross_npa_cr":37520.83,"net_npa_cr":10241.65,"gnpa_pct":3.92,"nnpa_pct":1.07,"pcr_pct":72.7,"casa_ratio_pct":32.47,"roa_pct":0.84,"nim_pct":2.83,"crar_pct":15.85,"cd_ratio_pct":73.0,"credit_growth_yoy_pct":12.47,"deposit_growth_yoy_pct":9.1,"credit_deposit_growth_gap_pp":3.37,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":972187.29,"total_deposits_cr":1334446.18,"gross_npa_cr":35387.62,"net_npa_cr":9430.22,"gnpa_pct":3.64,"nnpa_pct":0.97,"pcr_pct":73.35,"casa_ratio_pct":31.9,"roa_pct":0.92,"nim_pct":2.81,"crar_pct":15.79,"cd_ratio_pct":72.85,"credit_growth_yoy_pct":12.12,"deposit_growth_yoy_pct":9.49,"credit_deposit_growth_gap_pp":2.63,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":1000978.15,"total_deposits_cr":1360845.27,"gross_npa_cr":34233.45,"net_npa_cr":8708.51,"gnpa_pct":3.42,"nnpa_pct":0.87,"pcr_pct":74.56,"casa_ratio_pct":31.65,"roa_pct":0.99,"nim_pct":2.84,"crar_pct":16.05,"cd_ratio_pct":73.56,"credit_growth_yoy_pct":11.65,"deposit_growth_yoy_pct":9.64,"credit_deposit_growth_gap_pp":2.01,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":1026872.1,"total_deposits_cr":1386786.59,"gross_npa_cr":31833.04,"net_npa_cr":7804.23,"gnpa_pct":3.1,"nnpa_pct":0.76,"pcr_pct":75.48,"casa_ratio_pct":32.05,"roa_pct":1.05,"nim_pct":2.84,"crar_pct":15.95,"cd_ratio_pct":74.05,"credit_growth_yoy_pct":12.19,"deposit_growth_yoy_pct":9.19,"credit_deposit_growth_gap_pp":3.0,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":1065399.56,"total_deposits_cr":1427919.19,"gross_npa_cr":32068.53,"net_npa_cr":7564.34,"gnpa_pct":3.01,"nnpa_pct":0.71,"pcr_pct":76.41,"casa_ratio_pct":31.2,"roa_pct":1.07,"nim_pct":2.82,"crar_pct":16.29,"cd_ratio_pct":74.61,"credit_growth_yoy_pct":11.31,"deposit_growth_yoy_pct":8.91,"credit_deposit_growth_gap_pp":2.4,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":1147652.0,"total_deposits_cr":1345829.0,"gross_npa_cr":16411.42,"net_npa_cr":5623.49,"gnpa_pct":1.43,"nnpa_pct":0.49,"pcr_pct":65.73,"casa_ratio_pct":46.22,"roa_pct":1.89,"nim_pct":4.09,"crar_pct":19.08,"cd_ratio_pct":85.27,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":1197782.85,"total_deposits_cr":1406317.05,"gross_npa_cr":17727.19,"net_npa_cr":5390.02,"gnpa_pct":1.48,"nnpa_pct":0.45,"pcr_pct":69.59,"casa_ratio_pct":44.84,"roa_pct":1.87,"nim_pct":4.13,"crar_pct":19.11,"cd_ratio_pct":85.17,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":1250103.48,"total_deposits_cr":1469523.73,"gross_npa_cr":18751.55,"net_npa_cr":5750.48,"gnpa_pct":1.5,"nnpa_pct":0.46,"pcr_pct":69.33,"casa_ratio_pct":44.28,"roa_pct":1.9,"nim_pct":3.98,"crar_pct":19.19,"cd_ratio_pct":85.07,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":1304709.53,"total_deposits_cr":1535571.22,"gross_npa_cr":19309.7,"net_npa_cr":6001.66,"gnpa_pct":1.48,"nnpa_pct":0.46,"pcr_pct":68.92,"casa_ratio_pct":42.77,"roa_pct":1.89,"nim_pct":3.94,"crar_pct":19.16,"cd_ratio_pct":84.97,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":1361700.85,"total_deposits_cr":1604587.2,"gross_npa_cr":19472.32,"net_npa_cr":5991.48,"gnpa_pct":1.43,"nnpa_pct":0.44,"pcr_pct":69.23,"casa_ratio_pct":42.08,"roa_pct":1.91,"nim_pct":3.91,"crar_pct":18.93,"cd_ratio_pct":84.86,"credit_growth_yoy_pct":18.65,"deposit_growth_yoy_pct":19.23,"credit_deposit_growth_gap_pp":-0.58,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":1421181.62,"total_deposits_cr":1676705.09,"gross_npa_cr":20607.13,"net_npa_cr":6679.55,"gnpa_pct":1.45,"nnpa_pct":0.47,"pcr_pct":67.59,"casa_ratio_pct":41.68,"roa_pct":1.84,"nim_pct":3.92,"crar_pct":19.31,"cd_ratio_pct":84.76,"credit_growth_yoy_pct":18.65,"deposit_growth_yoy_pct":19.23,"credit_deposit_growth_gap_pp":-0.58,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":1483260.58,"total_deposits_cr":1752064.31,"gross_npa_cr":21952.26,"net_npa_cr":6971.32,"gnpa_pct":1.48,"nnpa_pct":0.47,"pcr_pct":68.24,"casa_ratio_pct":41.36,"roa_pct":1.89,"nim_pct":3.88,"crar_pct":19.38,"cd_ratio_pct":84.66,"credit_growth_yoy_pct":18.65,"deposit_growth_yoy_pct":19.23,"credit_deposit_growth_gap_pp":-0.58,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":1548051.22,"total_deposits_cr":1830810.54,"gross_npa_cr":22291.94,"net_npa_cr":6966.23,"gnpa_pct":1.44,"nnpa_pct":0.45,"pcr_pct":68.75,"casa_ratio_pct":40.35,"roa_pct":1.88,"nim_pct":3.83,"crar_pct":19.51,"cd_ratio_pct":84.56,"credit_growth_yoy_pct":18.65,"deposit_growth_yoy_pct":19.23,"credit_deposit_growth_gap_pp":-0.58,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":1615672.0,"total_deposits_cr":1913096.0,"gross_npa_cr":22296.27,"net_npa_cr":7270.52,"gnpa_pct":1.38,"nnpa_pct":0.45,"pcr_pct":67.39,"casa_ratio_pct":39.9,"roa_pct":1.89,"nim_pct":3.8,"crar_pct":19.1,"cd_ratio_pct":84.45,"credit_growth_yoy_pct":18.65,"deposit_growth_yoy_pct":19.23,"credit_deposit_growth_gap_pp":-0.58,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":2354633.0,"total_deposits_cr":2172858.0,"gross_npa_cr":32023.01,"net_npa_cr":10360.39,"gnpa_pct":1.36,"nnpa_pct":0.44,"pcr_pct":67.65,"casa_ratio_pct":38.27,"roa_pct":1.87,"nim_pct":3.68,"crar_pct":19.38,"cd_ratio_pct":108.37,"credit_growth_yoy_pct":65.68,"deposit_growth_yoy_pct":29.59,"credit_deposit_growth_gap_pp":36.09,"cd_ratio_band":"Stretched (>90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":2396855.5,"total_deposits_cr":2254999.39,"gross_npa_cr":33795.66,"net_npa_cr":10546.16,"gnpa_pct":1.41,"nnpa_pct":0.44,"pcr_pct":68.79,"casa_ratio_pct":38.01,"roa_pct":1.9,"nim_pct":3.72,"crar_pct":19.32,"cd_ratio_pct":106.29,"credit_growth_yoy_pct":61.59,"deposit_growth_yoy_pct":28.71,"credit_deposit_growth_gap_pp":32.88,"cd_ratio_band":"Stretched (>90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":2439835.12,"total_deposits_cr":2340246.0,"gross_npa_cr":32693.79,"net_npa_cr":10979.26,"gnpa_pct":1.34,"nnpa_pct":0.45,"pcr_pct":66.42,"casa_ratio_pct":37.58,"roa_pct":1.94,"nim_pct":3.63,"crar_pct":19.55,"cd_ratio_pct":104.26,"credit_growth_yoy_pct":57.61,"deposit_growth_yoy_pct":27.83,"credit_deposit_growth_gap_pp":29.78,"cd_ratio_band":"Stretched (>90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":2483585.43,"total_deposits_cr":2428715.22,"gross_npa_cr":33031.69,"net_npa_cr":10927.78,"gnpa_pct":1.33,"nnpa_pct":0.44,"pcr_pct":66.92,"casa_ratio_pct":36.87,"roa_pct":1.86,"nim_pct":3.53,"crar_pct":19.58,"cd_ratio_pct":102.26,"credit_growth_yoy_pct":53.72,"deposit_growth_yoy_pct":26.95,"credit_deposit_growth_gap_pp":26.77,"cd_ratio_band":"Stretched (>90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":2528120.27,"total_deposits_cr":2520528.88,"gross_npa_cr":33876.81,"net_npa_cr":10618.11,"gnpa_pct":1.34,"nnpa_pct":0.42,"pcr_pct":68.66,"casa_ratio_pct":36.19,"roa_pct":1.96,"nim_pct":3.45,"crar_pct":19.35,"cd_ratio_pct":100.3,"credit_growth_yoy_pct":7.37,"deposit_growth_yoy_pct":16.0,"credit_deposit_growth_gap_pp":-8.63,"cd_ratio_band":"Stretched (>90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":2573453.68,"total_deposits_cr":2615813.4,"gross_npa_cr":33712.24,"net_npa_cr":11837.89,"gnpa_pct":1.31,"nnpa_pct":0.46,"pcr_pct":64.89,"casa_ratio_pct":35.61,"roa_pct":1.95,"nim_pct":3.46,"crar_pct":19.43,"cd_ratio_pct":98.38,"credit_growth_yoy_pct":7.37,"deposit_growth_yoy_pct":16.0,"credit_deposit_growth_gap_pp":-8.63,"cd_ratio_band":"Stretched (>90%)"},{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":2619600.0,"total_deposits_cr":2714700.0,"gross_npa_cr":35102.64,"net_npa_cr":11264.28,"gnpa_pct":1.34,"nnpa_pct":0.43,"pcr_pct":67.91,"casa_ratio_pct":34.99,"roa_pct":1.91,"nim_pct":3.47,"crar_pct":19.62,"cd_ratio_pct":96.5,"credit_growth_yoy_pct":7.37,"deposit_growth_yoy_pct":16.0,"credit_deposit_growth_gap_pp":-8.63,"cd_ratio_band":"Stretched (>90%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":737932.25,"total_deposits_cr":928466.41,"gross_npa_cr":37634.54,"net_npa_cr":8338.63,"gnpa_pct":5.1,"nnpa_pct":1.13,"pcr_pct":77.84,"casa_ratio_pct":46.25,"roa_pct":1.55,"nim_pct":3.85,"crar_pct":18.49,"cd_ratio_pct":79.48,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":768890.88,"total_deposits_cr":963697.42,"gross_npa_cr":37137.43,"net_npa_cr":8380.91,"gnpa_pct":4.83,"nnpa_pct":1.09,"pcr_pct":77.43,"casa_ratio_pct":45.5,"roa_pct":1.52,"nim_pct":3.93,"crar_pct":18.53,"cd_ratio_pct":79.79,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":796545.04,"total_deposits_cr":1003238.78,"gross_npa_cr":35764.87,"net_npa_cr":8124.76,"gnpa_pct":4.49,"nnpa_pct":1.02,"pcr_pct":77.28,"casa_ratio_pct":45.03,"roa_pct":1.65,"nim_pct":3.98,"crar_pct":18.48,"cd_ratio_pct":79.4,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":846462.76,"total_deposits_cr":1044826.86,"gross_npa_cr":34958.91,"net_npa_cr":7956.75,"gnpa_pct":4.13,"nnpa_pct":0.94,"pcr_pct":77.24,"casa_ratio_pct":45.2,"roa_pct":1.61,"nim_pct":4.0,"crar_pct":18.21,"cd_ratio_pct":81.01,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":858176.77,"total_deposits_cr":1078837.55,"gross_npa_cr":33211.44,"net_npa_cr":7637.77,"gnpa_pct":3.87,"nnpa_pct":0.89,"pcr_pct":77.0,"casa_ratio_pct":44.9,"roa_pct":1.79,"nim_pct":4.03,"crar_pct":18.16,"cd_ratio_pct":79.55,"credit_growth_yoy_pct":16.29,"deposit_growth_yoy_pct":16.2,"credit_deposit_growth_gap_pp":0.09,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":897278.56,"total_deposits_cr":1115066.73,"gross_npa_cr":31763.66,"net_npa_cr":7088.5,"gnpa_pct":3.54,"nnpa_pct":0.79,"pcr_pct":77.68,"casa_ratio_pct":44.52,"roa_pct":1.8,"nim_pct":4.14,"crar_pct":18.1,"cd_ratio_pct":80.47,"credit_growth_yoy_pct":16.7,"deposit_growth_yoy_pct":15.71,"credit_deposit_growth_gap_pp":0.99,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":937854.51,"total_deposits_cr":1156435.81,"gross_npa_cr":30761.63,"net_npa_cr":7033.91,"gnpa_pct":3.28,"nnpa_pct":0.75,"pcr_pct":77.13,"casa_ratio_pct":43.88,"roa_pct":1.85,"nim_pct":4.07,"crar_pct":17.7,"cd_ratio_pct":81.1,"credit_growth_yoy_pct":17.74,"deposit_growth_yoy_pct":15.27,"credit_deposit_growth_gap_pp":2.47,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":989618.61,"total_deposits_cr":1209988.1,"gross_npa_cr":29589.6,"net_npa_cr":6927.33,"gnpa_pct":2.99,"nnpa_pct":0.7,"pcr_pct":76.59,"casa_ratio_pct":44.34,"roa_pct":1.96,"nim_pct":4.17,"crar_pct":17.71,"cd_ratio_pct":81.79,"credit_growth_yoy_pct":16.91,"deposit_growth_yoy_pct":15.81,"credit_deposit_growth_gap_pp":1.1,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":1008030.33,"total_deposits_cr":1239967.9,"gross_npa_cr":28527.26,"net_npa_cr":6552.2,"gnpa_pct":2.83,"nnpa_pct":0.65,"pcr_pct":77.03,"casa_ratio_pct":44.16,"roa_pct":2.02,"nim_pct":4.16,"crar_pct":17.41,"cd_ratio_pct":81.29,"credit_growth_yoy_pct":17.46,"deposit_growth_yoy_pct":14.94,"credit_deposit_growth_gap_pp":2.52,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":1055394.0,"total_deposits_cr":1291579.64,"gross_npa_cr":27545.78,"net_npa_cr":6226.82,"gnpa_pct":2.61,"nnpa_pct":0.59,"pcr_pct":77.39,"casa_ratio_pct":43.53,"roa_pct":2.02,"nim_pct":4.18,"crar_pct":17.45,"cd_ratio_pct":81.71,"credit_growth_yoy_pct":17.62,"deposit_growth_yoy_pct":15.83,"credit_deposit_growth_gap_pp":1.79,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":1097880.33,"total_deposits_cr":1340200.45,"gross_npa_cr":26788.28,"net_npa_cr":5928.55,"gnpa_pct":2.44,"nnpa_pct":0.54,"pcr_pct":77.87,"casa_ratio_pct":43.0,"roa_pct":2.16,"nim_pct":4.19,"crar_pct":17.02,"cd_ratio_pct":81.92,"credit_growth_yoy_pct":17.06,"deposit_growth_yoy_pct":15.89,"credit_deposit_growth_gap_pp":1.17,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":1149403.53,"total_deposits_cr":1400760.46,"gross_npa_cr":25976.52,"net_npa_cr":5976.9,"gnpa_pct":2.26,"nnpa_pct":0.52,"pcr_pct":76.99,"casa_ratio_pct":43.32,"roa_pct":2.05,"nim_pct":4.29,"crar_pct":17.31,"cd_ratio_pct":82.06,"credit_growth_yoy_pct":16.15,"deposit_growth_yoy_pct":15.77,"credit_deposit_growth_gap_pp":0.38,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":1180643.56,"total_deposits_cr":1440070.89,"gross_npa_cr":24439.32,"net_npa_cr":5549.02,"gnpa_pct":2.07,"nnpa_pct":0.47,"pcr_pct":77.29,"casa_ratio_pct":42.51,"roa_pct":2.28,"nim_pct":4.38,"crar_pct":16.94,"cd_ratio_pct":81.99,"credit_growth_yoy_pct":17.12,"deposit_growth_yoy_pct":16.14,"credit_deposit_growth_gap_pp":0.98,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":1248545.9,"total_deposits_cr":1496025.26,"gross_npa_cr":24846.06,"net_npa_cr":5618.46,"gnpa_pct":1.99,"nnpa_pct":0.45,"pcr_pct":77.39,"casa_ratio_pct":42.39,"roa_pct":2.29,"nim_pct":4.47,"crar_pct":16.94,"cd_ratio_pct":83.46,"credit_growth_yoy_pct":18.3,"deposit_growth_yoy_pct":15.83,"credit_deposit_growth_gap_pp":2.47,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":1285765.65,"total_deposits_cr":1556563.41,"gross_npa_cr":23015.21,"net_npa_cr":5271.64,"gnpa_pct":1.79,"nnpa_pct":0.41,"pcr_pct":77.09,"casa_ratio_pct":42.39,"roa_pct":2.34,"nim_pct":4.39,"crar_pct":16.7,"cd_ratio_pct":82.6,"credit_growth_yoy_pct":17.11,"deposit_growth_yoy_pct":16.14,"credit_deposit_growth_gap_pp":0.97,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":1359695.33,"total_deposits_cr":1625300.24,"gross_npa_cr":21891.09,"net_npa_cr":5438.78,"gnpa_pct":1.61,"nnpa_pct":0.4,"pcr_pct":75.16,"casa_ratio_pct":41.46,"roa_pct":2.34,"nim_pct":4.41,"crar_pct":16.56,"cd_ratio_pct":83.66,"credit_growth_yoy_pct":18.3,"deposit_growth_yoy_pct":16.03,"credit_deposit_growth_gap_pp":2.27,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":210262.15,"total_deposits_cr":267235.49,"gross_npa_cr":6055.55,"net_npa_cr":1766.2,"gnpa_pct":2.88,"nnpa_pct":0.84,"pcr_pct":70.83,"casa_ratio_pct":41.84,"roa_pct":1.11,"nim_pct":4.05,"crar_pct":17.54,"cd_ratio_pct":78.68,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":219311.46,"total_deposits_cr":274925.82,"gross_npa_cr":6162.65,"net_npa_cr":1798.35,"gnpa_pct":2.81,"nnpa_pct":0.82,"pcr_pct":70.82,"casa_ratio_pct":41.39,"roa_pct":1.04,"nim_pct":4.02,"crar_pct":17.45,"cd_ratio_pct":79.77,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":224427.88,"total_deposits_cr":284180.34,"gross_npa_cr":6149.32,"net_npa_cr":1795.42,"gnpa_pct":2.74,"nnpa_pct":0.8,"pcr_pct":70.8,"casa_ratio_pct":40.8,"roa_pct":1.18,"nim_pct":4.05,"crar_pct":17.4,"cd_ratio_pct":78.97,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":235272.4,"total_deposits_cr":293573.43,"gross_npa_cr":6281.77,"net_npa_cr":1835.12,"gnpa_pct":2.67,"nnpa_pct":0.78,"pcr_pct":70.79,"casa_ratio_pct":40.84,"roa_pct":1.03,"nim_pct":3.96,"crar_pct":17.24,"cd_ratio_pct":80.14,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":239388.99,"total_deposits_cr":300333.09,"gross_npa_cr":6200.17,"net_npa_cr":1819.36,"gnpa_pct":2.59,"nnpa_pct":0.76,"pcr_pct":70.66,"casa_ratio_pct":39.79,"roa_pct":1.11,"nim_pct":4.07,"crar_pct":17.34,"cd_ratio_pct":79.71,"credit_growth_yoy_pct":13.85,"deposit_growth_yoy_pct":12.39,"credit_deposit_growth_gap_pp":1.46,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":248550.18,"total_deposits_cr":309322.24,"gross_npa_cr":6263.46,"net_npa_cr":1839.27,"gnpa_pct":2.52,"nnpa_pct":0.74,"pcr_pct":70.63,"casa_ratio_pct":39.1,"roa_pct":1.11,"nim_pct":4.05,"crar_pct":17.14,"cd_ratio_pct":80.35,"credit_growth_yoy_pct":13.33,"deposit_growth_yoy_pct":12.51,"credit_deposit_growth_gap_pp":0.82,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":256667.95,"total_deposits_cr":318806.6,"gross_npa_cr":6288.36,"net_npa_cr":1848.01,"gnpa_pct":2.45,"nnpa_pct":0.72,"pcr_pct":70.61,"casa_ratio_pct":37.52,"roa_pct":1.08,"nim_pct":3.97,"crar_pct":16.99,"cd_ratio_pct":80.51,"credit_growth_yoy_pct":14.37,"deposit_growth_yoy_pct":12.18,"credit_deposit_growth_gap_pp":2.19,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":268152.69,"total_deposits_cr":327761.83,"gross_npa_cr":6382.03,"net_npa_cr":1877.07,"gnpa_pct":2.38,"nnpa_pct":0.7,"pcr_pct":70.59,"casa_ratio_pct":37.42,"roa_pct":1.1,"nim_pct":4.11,"crar_pct":17.17,"cd_ratio_pct":81.81,"credit_growth_yoy_pct":13.98,"deposit_growth_yoy_pct":11.65,"credit_deposit_growth_gap_pp":2.33,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":272560.23,"total_deposits_cr":335773.12,"gross_npa_cr":6296.14,"net_npa_cr":1853.41,"gnpa_pct":2.31,"nnpa_pct":0.68,"pcr_pct":70.56,"casa_ratio_pct":36.74,"roa_pct":1.06,"nim_pct":4.0,"crar_pct":16.74,"cd_ratio_pct":81.17,"credit_growth_yoy_pct":13.86,"deposit_growth_yoy_pct":11.8,"credit_deposit_growth_gap_pp":2.06,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":283169.49,"total_deposits_cr":344257.74,"gross_npa_cr":6314.68,"net_npa_cr":1868.92,"gnpa_pct":2.23,"nnpa_pct":0.66,"pcr_pct":70.4,"casa_ratio_pct":36.25,"roa_pct":1.14,"nim_pct":4.01,"crar_pct":16.82,"cd_ratio_pct":82.26,"credit_growth_yoy_pct":13.93,"deposit_growth_yoy_pct":11.29,"credit_deposit_growth_gap_pp":2.64,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":291184.82,"total_deposits_cr":356894.19,"gross_npa_cr":6289.59,"net_npa_cr":1863.58,"gnpa_pct":2.16,"nnpa_pct":0.64,"pcr_pct":70.37,"casa_ratio_pct":35.62,"roa_pct":1.17,"nim_pct":3.99,"crar_pct":16.52,"cd_ratio_pct":81.59,"credit_growth_yoy_pct":13.45,"deposit_growth_yoy_pct":11.95,"credit_deposit_growth_gap_pp":1.5,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":305755.63,"total_deposits_cr":369672.69,"gross_npa_cr":6390.29,"net_npa_cr":1895.68,"gnpa_pct":2.09,"nnpa_pct":0.62,"pcr_pct":70.33,"casa_ratio_pct":35.49,"roa_pct":1.14,"nim_pct":4.04,"crar_pct":16.72,"cd_ratio_pct":82.71,"credit_growth_yoy_pct":14.02,"deposit_growth_yoy_pct":12.79,"credit_deposit_growth_gap_pp":1.23,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":311051.07,"total_deposits_cr":377842.69,"gross_npa_cr":6283.23,"net_npa_cr":1866.31,"gnpa_pct":2.02,"nnpa_pct":0.6,"pcr_pct":70.3,"casa_ratio_pct":35.34,"roa_pct":1.22,"nim_pct":3.92,"crar_pct":16.39,"cd_ratio_pct":82.32,"credit_growth_yoy_pct":14.12,"deposit_growth_yoy_pct":12.53,"credit_deposit_growth_gap_pp":1.59,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":324986.44,"total_deposits_cr":386729.69,"gross_npa_cr":7767.18,"net_npa_cr":2339.9,"gnpa_pct":2.39,"nnpa_pct":0.72,"pcr_pct":69.87,"casa_ratio_pct":33.58,"roa_pct":1.13,"nim_pct":3.98,"crar_pct":16.41,"cd_ratio_pct":84.03,"credit_growth_yoy_pct":14.77,"deposit_growth_yoy_pct":12.34,"credit_deposit_growth_gap_pp":2.43,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":332994.1,"total_deposits_cr":398440.01,"gross_npa_cr":9190.64,"net_npa_cr":2763.85,"gnpa_pct":2.76,"nnpa_pct":0.83,"pcr_pct":69.93,"casa_ratio_pct":33.17,"roa_pct":1.11,"nim_pct":4.05,"crar_pct":16.36,"cd_ratio_pct":83.57,"credit_growth_yoy_pct":14.36,"deposit_growth_yoy_pct":11.64,"credit_deposit_growth_gap_pp":2.72,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":350397.71,"total_deposits_cr":413541.24,"gross_npa_cr":10967.45,"net_npa_cr":3328.78,"gnpa_pct":3.13,"nnpa_pct":0.95,"pcr_pct":69.65,"casa_ratio_pct":32.73,"roa_pct":1.12,"nim_pct":3.84,"crar_pct":16.07,"cd_ratio_pct":84.73,"credit_growth_yoy_pct":14.6,"deposit_growth_yoy_pct":11.87,"credit_deposit_growth_gap_pp":2.73,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":218149.75,"total_deposits_cr":287690.31,"gross_npa_cr":7766.13,"net_npa_cr":2814.13,"gnpa_pct":3.56,"nnpa_pct":1.29,"pcr_pct":63.76,"casa_ratio_pct":60.47,"roa_pct":1.95,"nim_pct":4.61,"crar_pct":23.2,"cd_ratio_pct":75.83,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":227413.43,"total_deposits_cr":296706.15,"gross_npa_cr":7595.61,"net_npa_cr":2660.74,"gnpa_pct":3.34,"nnpa_pct":1.17,"pcr_pct":64.97,"casa_ratio_pct":59.05,"roa_pct":1.98,"nim_pct":4.65,"crar_pct":23.0,"cd_ratio_pct":76.65,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":238649.53,"total_deposits_cr":308910.92,"gross_npa_cr":7422.0,"net_npa_cr":2577.41,"gnpa_pct":3.11,"nnpa_pct":1.08,"pcr_pct":65.27,"casa_ratio_pct":57.73,"roa_pct":1.92,"nim_pct":4.61,"crar_pct":22.86,"cd_ratio_pct":77.26,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":251912.49,"total_deposits_cr":322482.18,"gross_npa_cr":7431.42,"net_npa_cr":2443.55,"gnpa_pct":2.95,"nnpa_pct":0.97,"pcr_pct":67.12,"casa_ratio_pct":56.88,"roa_pct":2.01,"nim_pct":4.69,"crar_pct":23.0,"cd_ratio_pct":78.12,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":257092.97,"total_deposits_cr":331886.24,"gross_npa_cr":6992.93,"net_npa_cr":2262.42,"gnpa_pct":2.72,"nnpa_pct":0.88,"pcr_pct":67.65,"casa_ratio_pct":55.61,"roa_pct":2.06,"nim_pct":4.75,"crar_pct":22.9,"cd_ratio_pct":77.46,"credit_growth_yoy_pct":17.85,"deposit_growth_yoy_pct":15.36,"credit_deposit_growth_gap_pp":2.49,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":271748.98,"total_deposits_cr":345269.46,"gross_npa_cr":7065.47,"net_npa_cr":2173.99,"gnpa_pct":2.6,"nnpa_pct":0.8,"pcr_pct":69.23,"casa_ratio_pct":54.81,"roa_pct":2.01,"nim_pct":4.76,"crar_pct":22.9,"cd_ratio_pct":78.71,"credit_growth_yoy_pct":19.5,"deposit_growth_yoy_pct":16.37,"credit_deposit_growth_gap_pp":3.13,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":283730.44,"total_deposits_cr":358802.72,"gross_npa_cr":7064.89,"net_npa_cr":2071.23,"gnpa_pct":2.49,"nnpa_pct":0.73,"pcr_pct":70.68,"casa_ratio_pct":53.05,"roa_pct":2.01,"nim_pct":4.73,"crar_pct":22.83,"cd_ratio_pct":79.08,"credit_growth_yoy_pct":18.89,"deposit_growth_yoy_pct":16.15,"credit_deposit_growth_gap_pp":2.74,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":300341.06,"total_deposits_cr":374697.75,"gross_npa_cr":6847.78,"net_npa_cr":1982.25,"gnpa_pct":2.28,"nnpa_pct":0.66,"pcr_pct":71.05,"casa_ratio_pct":52.21,"roa_pct":2.16,"nim_pct":4.72,"crar_pct":22.88,"cd_ratio_pct":80.16,"credit_growth_yoy_pct":19.22,"deposit_growth_yoy_pct":16.19,"credit_deposit_growth_gap_pp":3.03,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":310560.89,"total_deposits_cr":385698.96,"gross_npa_cr":6770.23,"net_npa_cr":1894.42,"gnpa_pct":2.18,"nnpa_pct":0.61,"pcr_pct":72.02,"casa_ratio_pct":50.97,"roa_pct":2.14,"nim_pct":4.78,"crar_pct":22.78,"cd_ratio_pct":80.52,"credit_growth_yoy_pct":20.8,"deposit_growth_yoy_pct":16.21,"credit_deposit_growth_gap_pp":4.59,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":325114.33,"total_deposits_cr":399665.6,"gross_npa_cr":6567.31,"net_npa_cr":1788.13,"gnpa_pct":2.02,"nnpa_pct":0.55,"pcr_pct":72.77,"casa_ratio_pct":50.39,"roa_pct":2.09,"nim_pct":4.81,"crar_pct":22.46,"cd_ratio_pct":81.35,"credit_growth_yoy_pct":19.64,"deposit_growth_yoy_pct":15.75,"credit_deposit_growth_gap_pp":3.89,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":340634.13,"total_deposits_cr":412816.71,"gross_npa_cr":6472.05,"net_npa_cr":1703.17,"gnpa_pct":1.9,"nnpa_pct":0.5,"pcr_pct":73.68,"casa_ratio_pct":49.19,"roa_pct":2.22,"nim_pct":4.82,"crar_pct":22.71,"cd_ratio_pct":82.51,"credit_growth_yoy_pct":20.06,"deposit_growth_yoy_pct":15.05,"credit_deposit_growth_gap_pp":5.01,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":361260.22,"total_deposits_cr":433673.7,"gross_npa_cr":6611.06,"net_npa_cr":1625.67,"gnpa_pct":1.83,"nnpa_pct":0.45,"pcr_pct":75.41,"casa_ratio_pct":47.63,"roa_pct":2.11,"nim_pct":4.82,"crar_pct":22.29,"cd_ratio_pct":83.3,"credit_growth_yoy_pct":20.28,"deposit_growth_yoy_pct":15.74,"credit_deposit_growth_gap_pp":4.54,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":372510.73,"total_deposits_cr":446273.59,"gross_npa_cr":6295.43,"net_npa_cr":1527.29,"gnpa_pct":1.69,"nnpa_pct":0.41,"pcr_pct":75.74,"casa_ratio_pct":46.72,"roa_pct":2.15,"nim_pct":4.87,"crar_pct":22.57,"cd_ratio_pct":83.47,"credit_growth_yoy_pct":19.95,"deposit_growth_yoy_pct":15.71,"credit_deposit_growth_gap_pp":4.24,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":392654.47,"total_deposits_cr":464160.21,"gross_npa_cr":6400.27,"net_npa_cr":1531.35,"gnpa_pct":1.63,"nnpa_pct":0.39,"pcr_pct":76.07,"casa_ratio_pct":45.69,"roa_pct":2.18,"nim_pct":4.94,"crar_pct":22.43,"cd_ratio_pct":84.59,"credit_growth_yoy_pct":20.77,"deposit_growth_yoy_pct":16.14,"credit_deposit_growth_gap_pp":4.63,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":406345.18,"total_deposits_cr":481945.83,"gross_npa_cr":5973.27,"net_npa_cr":1340.94,"gnpa_pct":1.47,"nnpa_pct":0.33,"pcr_pct":77.55,"casa_ratio_pct":44.6,"roa_pct":2.21,"nim_pct":5.0,"crar_pct":22.27,"cd_ratio_pct":84.31,"credit_growth_yoy_pct":19.29,"deposit_growth_yoy_pct":16.75,"credit_deposit_growth_gap_pp":2.54,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":430040.67,"total_deposits_cr":502684.59,"gross_npa_cr":6106.58,"net_npa_cr":1333.13,"gnpa_pct":1.42,"nnpa_pct":0.31,"pcr_pct":78.17,"casa_ratio_pct":43.4,"roa_pct":2.18,"nim_pct":4.98,"crar_pct":22.13,"cd_ratio_pct":85.55,"credit_growth_yoy_pct":19.04,"deposit_growth_yoy_pct":15.91,"credit_deposit_growth_gap_pp":3.13,"cd_ratio_band":"Elevated (82-90%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":724407.39,"total_deposits_cr":1096410.34,"gross_npa_cr":103807.58,"net_npa_cr":42160.51,"gnpa_pct":14.33,"nnpa_pct":5.82,"pcr_pct":59.39,"casa_ratio_pct":44.52,"roa_pct":0.24,"nim_pct":2.74,"crar_pct":15.12,"cd_ratio_pct":66.07,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":747601.94,"total_deposits_cr":1125050.38,"gross_npa_cr":98309.66,"net_npa_cr":36557.73,"gnpa_pct":13.15,"nnpa_pct":4.89,"pcr_pct":62.81,"casa_ratio_pct":44.19,"roa_pct":0.3,"nim_pct":2.71,"crar_pct":15.35,"cd_ratio_pct":66.45,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":766595.26,"total_deposits_cr":1153358.13,"gross_npa_cr":92834.69,"net_npa_cr":31353.75,"gnpa_pct":12.11,"nnpa_pct":4.09,"pcr_pct":66.23,"casa_ratio_pct":43.48,"roa_pct":0.3,"nim_pct":2.79,"crar_pct":15.46,"cd_ratio_pct":66.47,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":799156.98,"total_deposits_cr":1174405.72,"gross_npa_cr":88706.43,"net_npa_cr":27331.17,"gnpa_pct":11.1,"nnpa_pct":3.42,"pcr_pct":69.19,"casa_ratio_pct":42.93,"roa_pct":0.37,"nim_pct":2.77,"crar_pct":15.56,"cd_ratio_pct":68.05,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":805847.57,"total_deposits_cr":1196445.07,"gross_npa_cr":81874.11,"net_npa_cr":23047.24,"gnpa_pct":10.16,"nnpa_pct":2.86,"pcr_pct":71.85,"casa_ratio_pct":43.41,"roa_pct":0.34,"nim_pct":2.76,"crar_pct":15.7,"cd_ratio_pct":67.35,"credit_growth_yoy_pct":11.24,"deposit_growth_yoy_pct":9.12,"credit_deposit_growth_gap_pp":2.12,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":833486.23,"total_deposits_cr":1221613.49,"gross_npa_cr":77264.17,"net_npa_cr":19920.32,"gnpa_pct":9.27,"nnpa_pct":2.39,"pcr_pct":74.22,"casa_ratio_pct":43.07,"roa_pct":0.43,"nim_pct":2.81,"crar_pct":15.76,"cd_ratio_pct":68.23,"credit_growth_yoy_pct":11.49,"deposit_growth_yoy_pct":8.58,"credit_deposit_growth_gap_pp":2.91,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":855383.99,"total_deposits_cr":1245763.81,"gross_npa_cr":73135.33,"net_npa_cr":17278.76,"gnpa_pct":8.55,"nnpa_pct":2.02,"pcr_pct":76.37,"casa_ratio_pct":42.24,"roa_pct":0.6,"nim_pct":2.83,"crar_pct":15.97,"cd_ratio_pct":68.66,"credit_growth_yoy_pct":11.58,"deposit_growth_yoy_pct":8.01,"credit_deposit_growth_gap_pp":3.57,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":896087.26,"total_deposits_cr":1288940.39,"gross_npa_cr":70611.68,"net_npa_cr":14964.66,"gnpa_pct":7.88,"nnpa_pct":1.67,"pcr_pct":78.81,"casa_ratio_pct":41.64,"roa_pct":0.55,"nim_pct":2.83,"crar_pct":15.9,"cd_ratio_pct":69.52,"credit_growth_yoy_pct":12.13,"deposit_growth_yoy_pct":9.75,"credit_deposit_growth_gap_pp":2.38,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":902921.94,"total_deposits_cr":1304197.27,"gross_npa_cr":65371.55,"net_npa_cr":12731.2,"gnpa_pct":7.24,"nnpa_pct":1.41,"pcr_pct":80.52,"casa_ratio_pct":41.82,"roa_pct":0.66,"nim_pct":2.74,"crar_pct":16.15,"cd_ratio_pct":69.23,"credit_growth_yoy_pct":12.05,"deposit_growth_yoy_pct":9.01,"credit_deposit_growth_gap_pp":3.04,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":924434.74,"total_deposits_cr":1331395.25,"gross_npa_cr":61567.35,"net_npa_cr":10908.33,"gnpa_pct":6.66,"nnpa_pct":1.18,"pcr_pct":82.28,"casa_ratio_pct":40.52,"roa_pct":0.64,"nim_pct":2.81,"crar_pct":16.14,"cd_ratio_pct":69.43,"credit_growth_yoy_pct":10.91,"deposit_growth_yoy_pct":8.99,"credit_deposit_growth_gap_pp":1.92,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":951990.67,"total_deposits_cr":1363892.5,"gross_npa_cr":58071.43,"net_npa_cr":9424.71,"gnpa_pct":6.1,"nnpa_pct":0.99,"pcr_pct":83.77,"casa_ratio_pct":39.53,"roa_pct":0.74,"nim_pct":2.82,"crar_pct":16.45,"cd_ratio_pct":69.8,"credit_growth_yoy_pct":11.29,"deposit_growth_yoy_pct":9.48,"credit_deposit_growth_gap_pp":1.81,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":999222.94,"total_deposits_cr":1394854.39,"gross_npa_cr":55456.87,"net_npa_cr":8293.55,"gnpa_pct":5.55,"nnpa_pct":0.83,"pcr_pct":85.05,"casa_ratio_pct":39.35,"roa_pct":0.83,"nim_pct":2.84,"crar_pct":16.63,"cd_ratio_pct":71.64,"credit_growth_yoy_pct":11.51,"deposit_growth_yoy_pct":8.22,"credit_deposit_growth_gap_pp":3.29,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":1001919.36,"total_deposits_cr":1426312.98,"gross_npa_cr":51498.66,"net_npa_cr":6913.24,"gnpa_pct":5.14,"nnpa_pct":0.69,"pcr_pct":86.58,"casa_ratio_pct":39.56,"roa_pct":0.83,"nim_pct":2.8,"crar_pct":16.63,"cd_ratio_pct":70.25,"credit_growth_yoy_pct":10.96,"deposit_growth_yoy_pct":9.36,"credit_deposit_growth_gap_pp":1.6,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":1035581.97,"total_deposits_cr":1455613.75,"gross_npa_cr":48879.47,"net_npa_cr":5799.26,"gnpa_pct":4.72,"nnpa_pct":0.56,"pcr_pct":88.14,"casa_ratio_pct":39.01,"roa_pct":0.92,"nim_pct":2.81,"crar_pct":16.67,"cd_ratio_pct":71.14,"credit_growth_yoy_pct":12.02,"deposit_growth_yoy_pct":9.33,"credit_deposit_growth_gap_pp":2.69,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":1065820.19,"total_deposits_cr":1489486.93,"gross_npa_cr":45830.27,"net_npa_cr":5329.1,"gnpa_pct":4.3,"nnpa_pct":0.5,"pcr_pct":88.37,"casa_ratio_pct":38.93,"roa_pct":0.95,"nim_pct":2.87,"crar_pct":17.17,"cd_ratio_pct":71.56,"credit_growth_yoy_pct":11.96,"deposit_growth_yoy_pct":9.21,"credit_deposit_growth_gap_pp":2.75,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":1106725.02,"total_deposits_cr":1521147.36,"gross_npa_cr":44269.0,"net_npa_cr":4316.23,"gnpa_pct":4.0,"nnpa_pct":0.39,"pcr_pct":90.25,"casa_ratio_pct":38.24,"roa_pct":1.01,"nim_pct":2.8,"crar_pct":16.86,"cd_ratio_pct":72.76,"credit_growth_yoy_pct":10.76,"deposit_growth_yoy_pct":9.05,"credit_deposit_growth_gap_pp":1.71,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":2516761.69,"total_deposits_cr":3709377.7,"gross_npa_cr":134395.07,"net_npa_cr":44798.36,"gnpa_pct":5.34,"nnpa_pct":1.78,"pcr_pct":66.67,"casa_ratio_pct":45.22,"roa_pct":0.6,"nim_pct":3.16,"crar_pct":13.62,"cd_ratio_pct":67.85,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":2609257.21,"total_deposits_cr":3803925.79,"gross_npa_cr":129941.01,"net_npa_cr":42530.89,"gnpa_pct":4.98,"nnpa_pct":1.63,"pcr_pct":67.27,"casa_ratio_pct":45.53,"roa_pct":0.73,"nim_pct":3.16,"crar_pct":13.6,"cd_ratio_pct":68.59,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":2701957.68,"total_deposits_cr":3897449.44,"gross_npa_cr":125370.84,"net_npa_cr":39988.97,"gnpa_pct":4.64,"nnpa_pct":1.48,"pcr_pct":68.1,"casa_ratio_pct":45.05,"roa_pct":0.68,"nim_pct":3.18,"crar_pct":13.72,"cd_ratio_pct":69.33,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":2818165.99,"total_deposits_cr":4033850.77,"gross_npa_cr":121462.95,"net_npa_cr":38327.06,"gnpa_pct":4.31,"nnpa_pct":1.36,"pcr_pct":68.45,"casa_ratio_pct":44.86,"roa_pct":0.76,"nim_pct":3.21,"crar_pct":13.73,"cd_ratio_pct":69.86,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":2866762.36,"total_deposits_cr":4095844.92,"gross_npa_cr":115243.85,"net_npa_cr":36121.21,"gnpa_pct":4.02,"nnpa_pct":1.26,"pcr_pct":68.66,"casa_ratio_pct":44.29,"roa_pct":0.74,"nim_pct":3.08,"crar_pct":13.9,"cd_ratio_pct":69.99,"credit_growth_yoy_pct":13.91,"deposit_growth_yoy_pct":10.42,"credit_deposit_growth_gap_pp":3.49,"cd_ratio_band":"Conservative (<70%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":2990919.49,"total_deposits_cr":4215012.51,"gross_npa_cr":110664.02,"net_npa_cr":34096.48,"gnpa_pct":3.7,"nnpa_pct":1.14,"pcr_pct":69.19,"casa_ratio_pct":43.97,"roa_pct":0.81,"nim_pct":3.13,"crar_pct":13.88,"cd_ratio_pct":70.96,"credit_growth_yoy_pct":14.63,"deposit_growth_yoy_pct":10.81,"credit_deposit_growth_gap_pp":3.82,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":3091616.51,"total_deposits_cr":4313864.9,"gross_npa_cr":107279.09,"net_npa_cr":32461.97,"gnpa_pct":3.47,"nnpa_pct":1.05,"pcr_pct":69.74,"casa_ratio_pct":43.03,"roa_pct":0.82,"nim_pct":3.07,"crar_pct":13.82,"cd_ratio_pct":71.67,"credit_growth_yoy_pct":14.42,"deposit_growth_yoy_pct":10.68,"credit_deposit_growth_gap_pp":3.74,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":3222570.66,"total_deposits_cr":4475784.19,"gross_npa_cr":103122.26,"net_npa_cr":31258.94,"gnpa_pct":3.2,"nnpa_pct":0.97,"pcr_pct":69.69,"casa_ratio_pct":42.56,"roa_pct":0.85,"nim_pct":3.09,"crar_pct":14.01,"cd_ratio_pct":72.0,"credit_growth_yoy_pct":14.35,"deposit_growth_yoy_pct":10.96,"credit_deposit_growth_gap_pp":3.39,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":3292195.6,"total_deposits_cr":4541343.6,"gross_npa_cr":98436.65,"net_npa_cr":28642.1,"gnpa_pct":2.99,"nnpa_pct":0.87,"pcr_pct":70.9,"casa_ratio_pct":43.05,"roa_pct":0.88,"nim_pct":3.02,"crar_pct":13.84,"cd_ratio_pct":72.49,"credit_growth_yoy_pct":14.84,"deposit_growth_yoy_pct":10.88,"credit_deposit_growth_gap_pp":3.96,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":3395350.95,"total_deposits_cr":4650353.16,"gross_npa_cr":95069.83,"net_npa_cr":27502.34,"gnpa_pct":2.8,"nnpa_pct":0.81,"pcr_pct":71.07,"casa_ratio_pct":42.21,"roa_pct":0.93,"nim_pct":3.09,"crar_pct":13.98,"cd_ratio_pct":73.01,"credit_growth_yoy_pct":13.52,"deposit_growth_yoy_pct":10.33,"credit_deposit_growth_gap_pp":3.19,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":3529961.69,"total_deposits_cr":4749655.72,"gross_npa_cr":91426.01,"net_npa_cr":25768.72,"gnpa_pct":2.59,"nnpa_pct":0.73,"pcr_pct":71.81,"casa_ratio_pct":41.55,"roa_pct":0.97,"nim_pct":3.03,"crar_pct":14.05,"cd_ratio_pct":74.32,"credit_growth_yoy_pct":14.18,"deposit_growth_yoy_pct":10.1,"credit_deposit_growth_gap_pp":4.08,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":3693893.9,"total_deposits_cr":4923274.45,"gross_npa_cr":90131.01,"net_npa_cr":24749.09,"gnpa_pct":2.44,"nnpa_pct":0.67,"pcr_pct":72.54,"casa_ratio_pct":41.43,"roa_pct":0.98,"nim_pct":2.97,"crar_pct":13.92,"cd_ratio_pct":75.03,"credit_growth_yoy_pct":14.63,"deposit_growth_yoy_pct":10.0,"credit_deposit_growth_gap_pp":4.63,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":3731791.63,"total_deposits_cr":4984224.63,"gross_npa_cr":84711.67,"net_npa_cr":22390.75,"gnpa_pct":2.27,"nnpa_pct":0.6,"pcr_pct":73.57,"casa_ratio_pct":41.05,"roa_pct":1.06,"nim_pct":3.02,"crar_pct":14.22,"cd_ratio_pct":74.87,"credit_growth_yoy_pct":13.35,"deposit_growth_yoy_pct":9.75,"credit_deposit_growth_gap_pp":3.6,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":3879978.91,"total_deposits_cr":5120564.39,"gross_npa_cr":80315.56,"net_npa_cr":21727.88,"gnpa_pct":2.07,"nnpa_pct":0.56,"pcr_pct":72.95,"casa_ratio_pct":41.08,"roa_pct":0.97,"nim_pct":3.04,"crar_pct":14.2,"cd_ratio_pct":75.77,"credit_growth_yoy_pct":14.27,"deposit_growth_yoy_pct":10.11,"credit_deposit_growth_gap_pp":4.16,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":4017105.5,"total_deposits_cr":5228584.81,"gross_npa_cr":78735.27,"net_npa_cr":20487.24,"gnpa_pct":1.96,"nnpa_pct":0.51,"pcr_pct":73.98,"casa_ratio_pct":40.47,"roa_pct":1.07,"nim_pct":3.07,"crar_pct":14.18,"cd_ratio_pct":76.83,"credit_growth_yoy_pct":13.8,"deposit_growth_yoy_pct":10.08,"credit_deposit_growth_gap_pp":3.72,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":4196022.65,"total_deposits_cr":5428165.36,"gross_npa_cr":76787.21,"net_npa_cr":20560.51,"gnpa_pct":1.83,"nnpa_pct":0.49,"pcr_pct":73.22,"casa_ratio_pct":40.29,"roa_pct":1.11,"nim_pct":3.06,"crar_pct":14.11,"cd_ratio_pct":77.3,"credit_growth_yoy_pct":13.59,"deposit_growth_yoy_pct":10.26,"credit_deposit_growth_gap_pp":3.33,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","gross_advances_cr":642387.67,"total_deposits_cr":908293.33,"gross_npa_cr":87493.2,"net_npa_cr":30192.22,"gnpa_pct":13.62,"nnpa_pct":4.7,"pcr_pct":65.49,"casa_ratio_pct":36.63,"roa_pct":0.37,"nim_pct":2.99,"crar_pct":13.52,"cd_ratio_pct":70.72,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","gross_advances_cr":659747.81,"total_deposits_cr":927941.19,"gross_npa_cr":82402.5,"net_npa_cr":27049.66,"gnpa_pct":12.49,"nnpa_pct":4.1,"pcr_pct":67.17,"casa_ratio_pct":36.7,"roa_pct":0.43,"nim_pct":3.01,"crar_pct":13.58,"cd_ratio_pct":71.1,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","gross_advances_cr":681108.64,"total_deposits_cr":957310.18,"gross_npa_cr":77510.16,"net_npa_cr":24315.58,"gnpa_pct":11.38,"nnpa_pct":3.57,"pcr_pct":68.63,"casa_ratio_pct":35.86,"roa_pct":0.52,"nim_pct":2.88,"crar_pct":13.89,"cd_ratio_pct":71.15,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","gross_advances_cr":705851.05,"total_deposits_cr":986989.37,"gross_npa_cr":73055.58,"net_npa_cr":22093.14,"gnpa_pct":10.35,"nnpa_pct":3.13,"pcr_pct":69.76,"casa_ratio_pct":35.23,"roa_pct":0.51,"nim_pct":2.95,"crar_pct":14.04,"cd_ratio_pct":71.52,"credit_growth_yoy_pct":null,"deposit_growth_yoy_pct":null,"credit_deposit_growth_gap_pp":null,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","gross_advances_cr":714479.76,"total_deposits_cr":998830.6,"gross_npa_cr":68232.82,"net_npa_cr":19505.3,"gnpa_pct":9.55,"nnpa_pct":2.73,"pcr_pct":71.41,"casa_ratio_pct":35.87,"roa_pct":0.62,"nim_pct":2.95,"crar_pct":14.37,"cd_ratio_pct":71.53,"credit_growth_yoy_pct":11.22,"deposit_growth_yoy_pct":9.97,"credit_deposit_growth_gap_pp":1.25,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","gross_advances_cr":738562.21,"total_deposits_cr":1029634.13,"gross_npa_cr":64476.48,"net_npa_cr":17725.49,"gnpa_pct":8.73,"nnpa_pct":2.4,"pcr_pct":72.51,"casa_ratio_pct":35.17,"roa_pct":0.61,"nim_pct":2.89,"crar_pct":14.45,"cd_ratio_pct":71.73,"credit_growth_yoy_pct":11.95,"deposit_growth_yoy_pct":10.96,"credit_deposit_growth_gap_pp":0.99,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","gross_advances_cr":757619.47,"total_deposits_cr":1049095.69,"gross_npa_cr":60533.8,"net_npa_cr":15834.25,"gnpa_pct":7.99,"nnpa_pct":2.09,"pcr_pct":73.84,"casa_ratio_pct":35.56,"roa_pct":0.73,"nim_pct":2.93,"crar_pct":14.72,"cd_ratio_pct":72.22,"credit_growth_yoy_pct":11.23,"deposit_growth_yoy_pct":9.59,"credit_deposit_growth_gap_pp":1.64,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","gross_advances_cr":789600.82,"total_deposits_cr":1082493.72,"gross_npa_cr":57403.98,"net_npa_cr":14528.66,"gnpa_pct":7.27,"nnpa_pct":1.84,"pcr_pct":74.69,"casa_ratio_pct":35.14,"roa_pct":0.71,"nim_pct":2.94,"crar_pct":14.87,"cd_ratio_pct":72.94,"credit_growth_yoy_pct":11.87,"deposit_growth_yoy_pct":9.68,"credit_deposit_growth_gap_pp":2.19,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","gross_advances_cr":800850.09,"total_deposits_cr":1103273.42,"gross_npa_cr":53576.87,"net_npa_cr":12893.69,"gnpa_pct":6.69,"nnpa_pct":1.61,"pcr_pct":75.93,"casa_ratio_pct":34.01,"roa_pct":0.75,"nim_pct":2.92,"crar_pct":15.16,"cd_ratio_pct":72.59,"credit_growth_yoy_pct":12.09,"deposit_growth_yoy_pct":10.46,"credit_deposit_growth_gap_pp":1.63,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","gross_advances_cr":823981.8,"total_deposits_cr":1132387.27,"gross_npa_cr":50180.49,"net_npa_cr":11453.35,"gnpa_pct":6.09,"nnpa_pct":1.39,"pcr_pct":77.18,"casa_ratio_pct":34.74,"roa_pct":0.91,"nim_pct":2.88,"crar_pct":15.57,"cd_ratio_pct":72.77,"credit_growth_yoy_pct":11.57,"deposit_growth_yoy_pct":9.98,"credit_deposit_growth_gap_pp":1.59,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","gross_advances_cr":850221.88,"total_deposits_cr":1147052.62,"gross_npa_cr":47357.36,"net_npa_cr":10372.71,"gnpa_pct":5.57,"nnpa_pct":1.22,"pcr_pct":78.1,"casa_ratio_pct":34.28,"roa_pct":0.93,"nim_pct":2.93,"crar_pct":15.57,"cd_ratio_pct":74.12,"credit_growth_yoy_pct":12.22,"deposit_growth_yoy_pct":9.34,"credit_deposit_growth_gap_pp":2.88,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","gross_advances_cr":879338.83,"total_deposits_cr":1187923.29,"gross_npa_cr":45461.82,"net_npa_cr":9408.93,"gnpa_pct":5.17,"nnpa_pct":1.07,"pcr_pct":79.3,"casa_ratio_pct":34.05,"roa_pct":0.96,"nim_pct":2.95,"crar_pct":16.09,"cd_ratio_pct":74.02,"credit_growth_yoy_pct":11.36,"deposit_growth_yoy_pct":9.74,"credit_deposit_growth_gap_pp":1.62,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","gross_advances_cr":881259.92,"total_deposits_cr":1210937.3,"gross_npa_cr":41154.84,"net_npa_cr":8283.84,"gnpa_pct":4.67,"nnpa_pct":0.94,"pcr_pct":79.87,"casa_ratio_pct":33.58,"roa_pct":1.01,"nim_pct":2.89,"crar_pct":16.13,"cd_ratio_pct":72.78,"credit_growth_yoy_pct":10.04,"deposit_growth_yoy_pct":9.76,"credit_deposit_growth_gap_pp":0.28,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","gross_advances_cr":917746.04,"total_deposits_cr":1239013.93,"gross_npa_cr":39279.53,"net_npa_cr":7800.84,"gnpa_pct":4.28,"nnpa_pct":0.85,"pcr_pct":80.14,"casa_ratio_pct":33.73,"roa_pct":1.04,"nim_pct":2.93,"crar_pct":16.45,"cd_ratio_pct":74.07,"credit_growth_yoy_pct":11.38,"deposit_growth_yoy_pct":9.42,"credit_deposit_growth_gap_pp":1.96,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","gross_advances_cr":941896.98,"total_deposits_cr":1265919.61,"gross_npa_cr":36922.36,"net_npa_cr":6970.04,"gnpa_pct":3.92,"nnpa_pct":0.74,"pcr_pct":81.12,"casa_ratio_pct":33.33,"roa_pct":0.99,"nim_pct":2.98,"crar_pct":17.08,"cd_ratio_pct":74.4,"credit_growth_yoy_pct":10.78,"deposit_growth_yoy_pct":10.36,"credit_deposit_growth_gap_pp":0.42,"cd_ratio_band":"Balanced (70-82%)"},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","gross_advances_cr":975805.18,"total_deposits_cr":1301282.69,"gross_npa_cr":35031.41,"net_npa_cr":6147.57,"gnpa_pct":3.59,"nnpa_pct":0.63,"pcr_pct":82.45,"casa_ratio_pct":33.43,"roa_pct":1.1,"nim_pct":2.93,"crar_pct":17.08,"cd_ratio_pct":74.99,"credit_growth_yoy_pct":10.97,"deposit_growth_yoy_pct":9.54,"credit_deposit_growth_gap_pp":1.43,"cd_ratio_band":"Balanced (70-82%)"}],"sector":[{"fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","bank_group":"Private Sector","bank_count":5,"total_advances_cr":2924711.8,"total_deposits_cr":3544862.94,"weighted_cd_ratio_pct":82.51,"weighted_gnpa_pct":3.12,"weighted_nnpa_pct":0.88,"avg_roa_pct":1.53,"avg_nim_pct":4.01,"avg_crar_pct":19.44,"sector_credit_growth_yoy_pct":null,"sector_deposit_growth_yoy_pct":null},{"fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","bank_group":"Private Sector","bank_count":5,"total_advances_cr":3052076.05,"total_deposits_cr":3679676.54,"weighted_cd_ratio_pct":82.94,"weighted_gnpa_pct":2.98,"weighted_nnpa_pct":0.82,"avg_roa_pct":1.52,"avg_nim_pct":4.04,"avg_crar_pct":19.39,"sector_credit_growth_yoy_pct":null,"sector_deposit_growth_yoy_pct":null},{"fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","bank_group":"Private Sector","bank_count":5,"total_advances_cr":3169896.09,"total_deposits_cr":3830750.23,"weighted_cd_ratio_pct":82.75,"weighted_gnpa_pct":2.83,"weighted_nnpa_pct":0.78,"avg_roa_pct":1.58,"avg_nim_pct":4.04,"avg_crar_pct":19.33,"sector_credit_growth_yoy_pct":null,"sector_deposit_growth_yoy_pct":null},{"fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","bank_group":"Private Sector","bank_count":5,"total_advances_cr":3322766.64,"total_deposits_cr":3987099.9,"weighted_cd_ratio_pct":83.34,"weighted_gnpa_pct":2.68,"weighted_nnpa_pct":0.74,"avg_roa_pct":1.57,"avg_nim_pct":4.03,"avg_crar_pct":19.27,"sector_credit_growth_yoy_pct":null,"sector_deposit_growth_yoy_pct":null},{"fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","bank_group":"Private Sector","bank_count":5,"total_advances_cr":3419149.81,"total_deposits_cr":4128475.04,"weighted_cd_ratio_pct":82.82,"weighted_gnpa_pct":2.52,"weighted_nnpa_pct":0.69,"avg_roa_pct":1.64,"avg_nim_pct":4.07,"avg_crar_pct":19.2,"sector_credit_growth_yoy_pct":16.91,"sector_deposit_growth_yoy_pct":16.46},{"fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","bank_group":"Private Sector","bank_count":5,"total_advances_cr":3569728.65,"total_deposits_cr":4293940.18,"weighted_cd_ratio_pct":83.13,"weighted_gnpa_pct":2.39,"weighted_nnpa_pct":0.65,"avg_roa_pct":1.62,"avg_nim_pct":4.09,"avg_crar_pct":19.17,"sector_credit_growth_yoy_pct":16.96,"sector_deposit_growth_yoy_pct":16.69},{"fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","bank_group":"Private Sector","bank_count":5,"total_advances_cr":3722162.83,"total_deposits_cr":4455208.51,"weighted_cd_ratio_pct":83.55,"weighted_gnpa_pct":2.29,"weighted_nnpa_pct":0.63,"avg_roa_pct":1.65,"avg_nim_pct":4.07,"avg_crar_pct":18.98,"sector_credit_growth_yoy_pct":17.42,"sector_deposit_growth_yoy_pct":16.3},{"fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","bank_group":"Private Sector","bank_count":5,"total_advances_cr":3900651.64,"total_deposits_cr":4648131.66,"weighted_cd_ratio_pct":83.92,"weighted_gnpa_pct":2.14,"weighted_nnpa_pct":0.59,"avg_roa_pct":1.73,"avg_nim_pct":4.1,"avg_crar_pct":19.08,"sector_credit_growth_yoy_pct":17.39,"sector_deposit_growth_yoy_pct":16.58},{"fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","bank_group":"Private Sector","bank_count":5,"total_advances_cr":4016952.46,"total_deposits_cr":4805075.35,"weighted_cd_ratio_pct":83.6,"weighted_gnpa_pct":2.02,"weighted_nnpa_pct":0.56,"avg_roa_pct":1.74,"avg_nim_pct":4.1,"avg_crar_pct":18.82,"sector_credit_growth_yoy_pct":17.48,"sector_deposit_growth_yoy_pct":16.39},{"fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","bank_group":"Private Sector","bank_count":5,"total_advances_cr":4857642.67,"total_deposits_cr":5169750.41,"weighted_cd_ratio_pct":93.96,"weighted_gnpa_pct":1.84,"weighted_nnpa_pct":0.52,"avg_roa_pct":1.74,"avg_nim_pct":4.09,"avg_crar_pct":18.82,"sector_credit_growth_yoy_pct":36.08,"sector_deposit_growth_yoy_pct":20.4},{"fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","bank_group":"Private Sector","bank_count":5,"total_advances_cr":5000892.07,"total_deposits_cr":5357861.93,"weighted_cd_ratio_pct":93.34,"weighted_gnpa_pct":1.79,"weighted_nnpa_pct":0.48,"avg_roa_pct":1.78,"avg_nim_pct":4.09,"avg_crar_pct":18.67,"sector_credit_growth_yoy_pct":34.35,"sector_deposit_growth_yoy_pct":20.26},{"fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","bank_group":"Private Sector","bank_count":5,"total_advances_cr":5173371.93,"total_deposits_cr":5576431.25,"weighted_cd_ratio_pct":92.77,"weighted_gnpa_pct":1.69,"weighted_nnpa_pct":0.48,"avg_roa_pct":1.8,"avg_nim_pct":4.12,"avg_crar_pct":18.7,"sector_credit_growth_yoy_pct":32.63,"sector_deposit_growth_yoy_pct":19.97},{"fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","bank_group":"Private Sector","bank_count":5,"total_advances_cr":5286895.07,"total_deposits_cr":5755374.95,"weighted_cd_ratio_pct":91.86,"weighted_gnpa_pct":1.6,"weighted_nnpa_pct":0.45,"avg_roa_pct":1.83,"avg_nim_pct":4.11,"avg_crar_pct":18.57,"sector_credit_growth_yoy_pct":31.61,"sector_deposit_growth_yoy_pct":19.78},{"fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","bank_group":"Private Sector","bank_count":5,"total_advances_cr":5468167.21,"total_deposits_cr":5965361.95,"weighted_cd_ratio_pct":91.67,"weighted_gnpa_pct":1.59,"weighted_nnpa_pct":0.44,"avg_roa_pct":1.86,"avg_nim_pct":4.14,"avg_crar_pct":18.47,"sector_credit_growth_yoy_pct":12.57,"sector_deposit_growth_yoy_pct":15.39},{"fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","bank_group":"Private Sector","bank_count":5,"total_advances_cr":5607922.17,"total_deposits_cr":6186115.0,"weighted_cd_ratio_pct":90.65,"weighted_gnpa_pct":1.52,"weighted_nnpa_pct":0.44,"avg_roa_pct":1.87,"avg_nim_pct":4.17,"avg_crar_pct":18.41,"sector_credit_growth_yoy_pct":12.14,"sector_deposit_growth_yoy_pct":15.46},{"fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","bank_group":"Private Sector","bank_count":5,"total_advances_cr":5814611.81,"total_deposits_cr":6440803.33,"weighted_cd_ratio_pct":90.28,"weighted_gnpa_pct":1.5,"weighted_nnpa_pct":0.43,"avg_roa_pct":1.87,"avg_nim_pct":4.14,"avg_crar_pct":18.33,"sector_credit_growth_yoy_pct":12.4,"sector_deposit_growth_yoy_pct":15.5},{"fiscal_year":"FY2022","quarter":"Q1","period_end_date":"2021-06-30","bank_group":"Public Sector","bank_count":5,"total_advances_cr":5271202.5,"total_deposits_cr":7662212.13,"weighted_cd_ratio_pct":68.79,"weighted_gnpa_pct":8.46,"weighted_nnpa_pct":3.07,"avg_roa_pct":0.4,"avg_nim_pct":2.9,"avg_crar_pct":14.18,"sector_credit_growth_yoy_pct":null,"sector_deposit_growth_yoy_pct":null},{"fiscal_year":"FY2022","quarter":"Q2","period_end_date":"2021-09-30","bank_group":"Public Sector","bank_count":5,"total_advances_cr":5460629.87,"total_deposits_cr":7864101.51,"weighted_cd_ratio_pct":69.44,"weighted_gnpa_pct":7.82,"weighted_nnpa_pct":2.72,"avg_roa_pct":0.48,"avg_nim_pct":2.92,"avg_crar_pct":14.3,"sector_credit_growth_yoy_pct":null,"sector_deposit_growth_yoy_pct":null},{"fiscal_year":"FY2022","quarter":"Q3","period_end_date":"2021-12-31","bank_group":"Public Sector","bank_count":5,"total_advances_cr":5637526.53,"total_deposits_cr":8062347.65,"weighted_cd_ratio_pct":69.92,"weighted_gnpa_pct":7.19,"weighted_nnpa_pct":2.38,"avg_roa_pct":0.51,"avg_nim_pct":2.92,"avg_crar_pct":14.47,"sector_credit_growth_yoy_pct":null,"sector_deposit_growth_yoy_pct":null},{"fiscal_year":"FY2022","quarter":"Q4","period_end_date":"2022-03-31","bank_group":"Public Sector","bank_count":5,"total_advances_cr":5869064.36,"total_deposits_cr":8314012.16,"weighted_cd_ratio_pct":70.59,"weighted_gnpa_pct":6.61,"weighted_nnpa_pct":2.11,"avg_roa_pct":0.57,"avg_nim_pct":2.94,"avg_crar_pct":14.55,"sector_credit_growth_yoy_pct":null,"sector_deposit_growth_yoy_pct":null},{"fiscal_year":"FY2023","quarter":"Q1","period_end_date":"2022-06-30","bank_group":"Public Sector","bank_count":5,"total_advances_cr":5969250.6,"total_deposits_cr":8455199.36,"weighted_cd_ratio_pct":70.6,"weighted_gnpa_pct":6.12,"weighted_nnpa_pct":1.88,"avg_roa_pct":0.57,"avg_nim_pct":2.92,"avg_crar_pct":14.73,"sector_credit_growth_yoy_pct":13.24,"sector_deposit_growth_yoy_pct":10.35},{"fiscal_year":"FY2023","quarter":"Q2","period_end_date":"2022-09-30","bank_group":"Public Sector","bank_count":5,"total_advances_cr":6199031.52,"total_deposits_cr":8682478.1,"weighted_cd_ratio_pct":71.4,"weighted_gnpa_pct":5.6,"weighted_nnpa_pct":1.66,"avg_roa_pct":0.63,"avg_nim_pct":2.91,"avg_crar_pct":14.84,"sector_credit_growth_yoy_pct":13.52,"sector_deposit_growth_yoy_pct":10.41},{"fiscal_year":"FY2023","quarter":"Q3","period_end_date":"2022-12-31","bank_group":"Public Sector","bank_count":5,"total_advances_cr":6401877.73,"total_deposits_cr":8877554.78,"weighted_cd_ratio_pct":72.11,"weighted_gnpa_pct":5.18,"weighted_nnpa_pct":1.47,"avg_roa_pct":0.7,"avg_nim_pct":2.92,"avg_crar_pct":15.0,"sector_credit_growth_yoy_pct":13.56,"sector_deposit_growth_yoy_pct":10.11},{"fiscal_year":"FY2023","quarter":"Q4","period_end_date":"2023-03-31","bank_group":"Public Sector","bank_count":5,"total_advances_cr":6676755.17,"total_deposits_cr":9205698.2,"weighted_cd_ratio_pct":72.53,"weighted_gnpa_pct":4.77,"weighted_nnpa_pct":1.31,"avg_roa_pct":0.72,"avg_nim_pct":2.96,"avg_crar_pct":15.06,"sector_credit_growth_yoy_pct":13.76,"sector_deposit_growth_yoy_pct":10.73},{"fiscal_year":"FY2024","quarter":"Q1","period_end_date":"2023-06-30","bank_group":"Public Sector","bank_count":5,"total_advances_cr":6793999.23,"total_deposits_cr":9348864.67,"weighted_cd_ratio_pct":72.67,"weighted_gnpa_pct":4.4,"weighted_nnpa_pct":1.16,"avg_roa_pct":0.79,"avg_nim_pct":2.91,"avg_crar_pct":15.2,"sector_credit_growth_yoy_pct":13.82,"sector_deposit_growth_yoy_pct":10.57},{"fiscal_year":"FY2024","quarter":"Q2","period_end_date":"2023-09-30","bank_group":"Public Sector","bank_count":5,"total_advances_cr":7009770.44,"total_deposits_cr":9571339.14,"weighted_cd_ratio_pct":73.24,"weighted_gnpa_pct":4.07,"weighted_nnpa_pct":1.04,"avg_roa_pct":0.82,"avg_nim_pct":2.91,"avg_crar_pct":15.28,"sector_credit_growth_yoy_pct":13.08,"sector_deposit_growth_yoy_pct":10.24},{"fiscal_year":"FY2024","quarter":"Q3","period_end_date":"2023-12-31","bank_group":"Public Sector","bank_count":5,"total_advances_cr":7245306.29,"total_deposits_cr":9776228.12,"weighted_cd_ratio_pct":74.11,"weighted_gnpa_pct":3.74,"weighted_nnpa_pct":0.92,"avg_roa_pct":0.87,"avg_nim_pct":2.93,"avg_crar_pct":15.5,"sector_credit_growth_yoy_pct":13.17,"sector_deposit_growth_yoy_pct":10.12},{"fiscal_year":"FY2024","quarter":"Q4","period_end_date":"2024-03-31","bank_group":"Public Sector","bank_count":5,"total_advances_cr":7580015.15,"total_deposits_cr":10116319.35,"weighted_cd_ratio_pct":74.93,"weighted_gnpa_pct":3.47,"weighted_nnpa_pct":0.82,"avg_roa_pct":0.92,"avg_nim_pct":2.93,"avg_crar_pct":15.69,"sector_credit_growth_yoy_pct":13.53,"sector_deposit_growth_yoy_pct":9.89},{"fiscal_year":"FY2025","quarter":"Q1","period_end_date":"2024-06-30","bank_group":"Public Sector","bank_count":5,"total_advances_cr":7654483.97,"total_deposits_cr":10278536.27,"weighted_cd_ratio_pct":74.47,"weighted_gnpa_pct":3.2,"weighted_nnpa_pct":0.73,"avg_roa_pct":0.96,"avg_nim_pct":2.91,"avg_crar_pct":15.77,"sector_credit_growth_yoy_pct":12.67,"sector_deposit_growth_yoy_pct":9.94},{"fiscal_year":"FY2025","quarter":"Q2","period_end_date":"2024-09-30","bank_group":"Public Sector","bank_count":5,"total_advances_cr":7943639.55,"total_deposits_cr":10541797.35,"weighted_cd_ratio_pct":75.35,"weighted_gnpa_pct":2.93,"weighted_nnpa_pct":0.65,"avg_roa_pct":0.99,"avg_nim_pct":2.93,"avg_crar_pct":15.9,"sector_credit_growth_yoy_pct":13.32,"sector_deposit_growth_yoy_pct":10.14},{"fiscal_year":"FY2025","quarter":"Q3","period_end_date":"2024-12-31","bank_group":"Public Sector","bank_count":5,"total_advances_cr":8193621.98,"total_deposits_cr":10771503.99,"weighted_cd_ratio_pct":76.07,"weighted_gnpa_pct":2.7,"weighted_nnpa_pct":0.58,"avg_roa_pct":1.02,"avg_nim_pct":2.96,"avg_crar_pct":16.17,"sector_credit_growth_yoy_pct":13.09,"sector_deposit_growth_yoy_pct":10.18},{"fiscal_year":"FY2025","quarter":"Q4","period_end_date":"2025-03-31","bank_group":"Public Sector","bank_count":5,"total_advances_cr":8557353.37,"total_deposits_cr":11127544.53,"weighted_cd_ratio_pct":76.9,"weighted_gnpa_pct":2.52,"weighted_nnpa_pct":0.53,"avg_roa_pct":1.08,"avg_nim_pct":2.93,"avg_crar_pct":16.15,"sector_credit_growth_yoy_pct":12.89,"sector_deposit_growth_yoy_pct":10.0}],"scorecard":[{"overall_rank":1,"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","performance_tier":"Leader (>75)","composite_score":91.2,"pillar_asset_quality":96.74,"pillar_growth":99.16,"pillar_liquidity":81.88,"pillar_profitability":94.26,"pillar_buffers":74.75,"credit_growth_yoy_pct":19.04,"deposit_growth_yoy_pct":15.91,"cd_ratio_pct":85.55,"gnpa_pct":1.42,"nnpa_pct":0.31,"pcr_pct":78.17,"fy25_roa_pct":2.18,"fy25_nim_pct":4.9475,"crar_pct":22.13},{"overall_rank":2,"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","performance_tier":"Leader (>75)","composite_score":79.96,"pillar_asset_quality":86.26,"pillar_growth":96.83,"pillar_liquidity":80.06,"pillar_profitability":89.94,"pillar_buffers":31.44,"credit_growth_yoy_pct":18.3,"deposit_growth_yoy_pct":16.03,"cd_ratio_pct":83.66,"gnpa_pct":1.61,"nnpa_pct":0.4,"pcr_pct":75.16,"fy25_roa_pct":2.3125,"fy25_nim_pct":4.4125,"crar_pct":16.56},{"overall_rank":3,"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","performance_tier":"Strong (65-75)","composite_score":69.97,"pillar_asset_quality":98.44,"pillar_growth":74.0,"pillar_liquidity":64.6,"pillar_profitability":55.51,"pillar_buffers":32.32,"credit_growth_yoy_pct":15.02,"deposit_growth_yoy_pct":14.78,"cd_ratio_pct":89.05,"gnpa_pct":1.24,"nnpa_pct":0.33,"pcr_pct":73.39,"fy25_roa_pct":1.7325,"fy25_nim_pct":3.9175,"crar_pct":17.25},{"overall_rank":4,"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","performance_tier":"Moderate (50-65)","composite_score":57.37,"pillar_asset_quality":88.82,"pillar_growth":49.79,"pillar_liquidity":28.03,"pillar_profitability":55.36,"pillar_buffers":36.62,"credit_growth_yoy_pct":7.37,"deposit_growth_yoy_pct":16.0,"cd_ratio_pct":96.5,"gnpa_pct":1.34,"nnpa_pct":0.43,"pcr_pct":67.91,"fy25_roa_pct":1.92,"fy25_nim_pct":3.4775,"crar_pct":19.62},{"overall_rank":5,"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","performance_tier":"Watchlist (<50)","composite_score":46.62,"pillar_asset_quality":75.25,"pillar_growth":36.13,"pillar_liquidity":88.12,"pillar_profitability":9.69,"pillar_buffers":11.1,"credit_growth_yoy_pct":13.59,"deposit_growth_yoy_pct":10.26,"cd_ratio_pct":77.3,"gnpa_pct":1.83,"nnpa_pct":0.49,"pcr_pct":73.22,"fy25_roa_pct":1.0525,"fy25_nim_pct":3.0475,"crar_pct":14.11},{"overall_rank":6,"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","performance_tier":"Watchlist (<50)","composite_score":46.27,"pillar_asset_quality":59.83,"pillar_growth":53.39,"pillar_liquidity":77.4,"pillar_profitability":9.53,"pillar_buffers":27.49,"credit_growth_yoy_pct":15.52,"deposit_growth_yoy_pct":11.54,"cd_ratio_pct":83.74,"gnpa_pct":2.25,"nnpa_pct":0.59,"pcr_pct":73.78,"fy25_roa_pct":1.0575,"fy25_nim_pct":3.0275,"crar_pct":16.4},{"overall_rank":7,"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","performance_tier":"Watchlist (<50)","composite_score":36.55,"pillar_asset_quality":43.75,"pillar_growth":15.51,"pillar_liquidity":70.5,"pillar_profitability":0.0,"pillar_buffers":64.98,"credit_growth_yoy_pct":10.76,"deposit_growth_yoy_pct":9.05,"cd_ratio_pct":72.76,"gnpa_pct":4.0,"nnpa_pct":0.39,"pcr_pct":90.25,"fy25_roa_pct":0.9275,"fy25_nim_pct":2.82,"crar_pct":16.86},{"overall_rank":8,"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","performance_tier":"Watchlist (<50)","composite_score":31.59,"pillar_asset_quality":32.43,"pillar_growth":19.85,"pillar_liquidity":60.09,"pillar_profitability":6.77,"pillar_buffers":50.13,"credit_growth_yoy_pct":10.97,"deposit_growth_yoy_pct":9.54,"cd_ratio_pct":74.99,"gnpa_pct":3.59,"nnpa_pct":0.63,"pcr_pct":82.45,"fy25_roa_pct":1.035,"fy25_nim_pct":2.9325,"crar_pct":17.08},{"overall_rank":9,"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","performance_tier":"Watchlist (<50)","composite_score":31.03,"pillar_asset_quality":15.76,"pillar_growth":51.76,"pillar_liquidity":48.86,"pillar_profitability":30.62,"pillar_buffers":16.66,"credit_growth_yoy_pct":14.6,"deposit_growth_yoy_pct":11.87,"cd_ratio_pct":84.73,"gnpa_pct":3.13,"nnpa_pct":0.95,"pcr_pct":69.65,"fy25_roa_pct":1.145,"fy25_nim_pct":3.9475,"crar_pct":16.07},{"overall_rank":10,"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","performance_tier":"Watchlist (<50)","composite_score":27.72,"pillar_asset_quality":36.68,"pillar_growth":16.88,"pillar_liquidity":51.86,"pillar_profitability":3.61,"pillar_buffers":32.26,"credit_growth_yoy_pct":11.31,"deposit_growth_yoy_pct":8.91,"cd_ratio_pct":74.61,"gnpa_pct":3.01,"nnpa_pct":0.71,"pcr_pct":76.41,"fy25_roa_pct":1.0075,"fy25_nim_pct":2.8275,"crar_pct":16.29}],"trends":[{"bank_id":"HDFC","bank_name":"HDFC Bank","bank_group":"Private Sector","credit_3yr_cagr_pct":26.16,"deposit_3yr_cagr_pct":20.92,"gnpa_slope_pp_per_qtr":-0.012,"cd_ratio_slope_pp_per_qtr":1.438,"roa_slope_pp_per_qtr":0.003},{"bank_id":"KOTAK","bank_name":"Kotak Mahindra Bank","bank_group":"Private Sector","credit_3yr_cagr_pct":19.51,"deposit_3yr_cagr_pct":15.95,"gnpa_slope_pp_per_qtr":-0.14,"cd_ratio_slope_pp_per_qtr":0.649,"roa_slope_pp_per_qtr":0.018},{"bank_id":"ICICI","bank_name":"ICICI Bank","bank_group":"Private Sector","credit_3yr_cagr_pct":17.11,"deposit_3yr_cagr_pct":15.87,"gnpa_slope_pp_per_qtr":-0.231,"cd_ratio_slope_pp_per_qtr":0.263,"roa_slope_pp_per_qtr":0.058},{"bank_id":"AXIS","bank_name":"Axis Bank","bank_group":"Private Sector","credit_3yr_cagr_pct":15.51,"deposit_3yr_cagr_pct":14.43,"gnpa_slope_pp_per_qtr":-0.168,"cd_ratio_slope_pp_per_qtr":0.229,"roa_slope_pp_per_qtr":0.043},{"bank_id":"BOB","bank_name":"Bank of Baroda","bank_group":"Public Sector","credit_3yr_cagr_pct":15.14,"deposit_3yr_cagr_pct":12.3,"gnpa_slope_pp_per_qtr":-0.431,"cd_ratio_slope_pp_per_qtr":0.396,"roa_slope_pp_per_qtr":0.048},{"bank_id":"INDUS","bank_name":"IndusInd Bank","bank_group":"Private Sector","credit_3yr_cagr_pct":14.2,"deposit_3yr_cagr_pct":12.1,"gnpa_slope_pp_per_qtr":-0.019,"cd_ratio_slope_pp_per_qtr":0.364,"roa_slope_pp_per_qtr":0.004},{"bank_id":"SBI","bank_name":"State Bank of India","bank_group":"Public Sector","credit_3yr_cagr_pct":14.19,"deposit_3yr_cagr_pct":10.4,"gnpa_slope_pp_per_qtr":-0.231,"cd_ratio_slope_pp_per_qtr":0.62,"roa_slope_pp_per_qtr":0.031},{"bank_id":"CAN","bank_name":"Canara Bank","bank_group":"Public Sector","credit_3yr_cagr_pct":12.37,"deposit_3yr_cagr_pct":9.23,"gnpa_slope_pp_per_qtr":-0.365,"cd_ratio_slope_pp_per_qtr":0.528,"roa_slope_pp_per_qtr":0.042},{"bank_id":"PNB","bank_name":"Punjab National Bank","bank_group":"Public Sector","credit_3yr_cagr_pct":11.46,"deposit_3yr_cagr_pct":9.01,"gnpa_slope_pp_per_qtr":-0.676,"cd_ratio_slope_pp_per_qtr":0.409,"roa_slope_pp_per_qtr":0.053},{"bank_id":"UBI","bank_name":"Union Bank of India","bank_group":"Public Sector","credit_3yr_cagr_pct":11.4,"deposit_3yr_cagr_pct":9.65,"gnpa_slope_pp_per_qtr":-0.653,"cd_ratio_slope_pp_per_qtr":0.266,"roa_slope_pp_per_qtr":0.049}],"stats":{"author":"Aryan Singh","relationships":{"credit_growth_vs_gnpa_pct":{"n":120,"pearson_r":-0.3457,"pearson_p":0.0001,"spearman_rho":-0.6263,"spearman_p":0.0},"credit_growth_vs_nnpa_pct":{"n":120,"pearson_r":-0.2787,"pearson_p":0.0021,"spearman_rho":-0.5176,"spearman_p":0.0},"cd_ratio_vs_gnpa_pct":{"n":120,"pearson_r":-0.7032,"pearson_p":0.0,"spearman_rho":-0.8626,"spearman_p":0.0},"cd_ratio_vs_roa_pct":{"n":120,"pearson_r":0.6807,"pearson_p":0.0,"spearman_rho":0.7912,"spearman_p":0.0},"lagged_credit_growth_vs_gnpa_change":{"n":80,"pearson_r":0.3891,"pearson_p":0.0004,"spearman_rho":0.7006,"spearman_p":0.0}},"fy25_public_vs_private_tests":{"credit_growth_yoy_pct":{"public_mean":12.51,"private_mean":17.3,"diff_private_minus_public":4.79,"welch_t_stat":-2.236,"p_value":0.0369},"deposit_growth_yoy_pct":{"public_mean":10.09,"private_mean":15.46,"diff_private_minus_public":5.38,"welch_t_stat":-7.219,"p_value":0.0},"cd_ratio_pct":{"public_mean":75.45,"private_mean":87.85,"diff_private_minus_public":12.4,"welch_t_stat":-7.51,"p_value":0.0},"gnpa_pct":{"public_mean":3.32,"private_mean":1.75,"diff_private_minus_public":-1.57,"welch_t_stat":6.209,"p_value":0.0},"nnpa_pct":{"public_mean":0.68,"private_mean":0.48,"diff_private_minus_public":-0.2,"welch_t_stat":3.843,"p_value":0.0004},"roa_pct":{"public_mean":1.02,"private_mean":1.86,"diff_private_minus_public":0.84,"welch_t_stat":-8.789,"p_value":0.0},"nim_pct":{"public_mean":2.93,"private_mean":4.14,"diff_private_minus_public":1.21,"welch_t_stat":-10.281,"p_value":0.0}}}};
+
+    const COLORS = {
+      public: '#1B4965',
+      private: '#0D9488',
+      deposit: '#62B6CB',
+      amber: '#D97706',
+      red: '#DC2626'
+    };
+
+    const state = {
+      tab: 'overview',
+      quarterKey: 'FY2025|Q4',
+      sector: 'ALL',
+      search: '',
+      sortCol: 'gross_advances_cr',
+      sortDir: 'desc',
+      scatterMode: 'credit_vs_gnpa',
+      weights: { asset: 30, growth: 20, profit: 20, liq: 15, buf: 15 }
+    };
+
+    const charts = {};
+
+    function fmtNum(v, decimals = 2) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return 'N/A';
+      return Number(v).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function fmtPct(v) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return 'N/A';
+      return Number(v).toFixed(2) + '%';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function destroyChart(key) {
+      if (charts[key]) {
+        charts[key].destroy();
+        delete charts[key];
+      }
+    }
+
+    function getUniqueQuarters() {
+      const seen = new Map();
+      DATA.quarterly.forEach(r => {
+        const k = r.fiscal_year + '|' + r.quarter;
+        if (!seen.has(k)) seen.set(k, { key: k, label: r.quarter + ' ' + r.fiscal_year, date: r.period_end_date });
+      });
+      return Array.from(seen.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function initControls() {
+      const qSelect = document.getElementById('quarterFilter');
+      const quarters = getUniqueQuarters();
+      quarters.slice().reverse().forEach(q => {
+        const opt = document.createElement('option');
+        opt.value = q.key;
+        opt.textContent = q.label;
+        qSelect.appendChild(opt);
+      });
+      qSelect.value = state.quarterKey;
+
+      qSelect.addEventListener('change', e => {
+        state.quarterKey = e.target.value;
+        renderCurrentTab();
+      });
+
+      document.getElementById('sectorFilter').addEventListener('change', e => {
+        state.sector = e.target.value;
+        renderCurrentTab();
+      });
+
+      document.getElementById('bankSearchInput').addEventListener('input', e => {
+        state.search = e.target.value.trim().toLowerCase();
+        renderOverviewTable();
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+          ['overview', 'sector', 'risk', 'scorecard'].forEach(t => {
+            document.getElementById('tab-' + t).classList.toggle('hidden', t !== state.tab);
+          });
+          renderCurrentTab();
+        });
+      });
+
+      document.querySelectorAll('th.sortable').forEach(th => {
+        th.addEventListener('click', () => {
+          const col = th.dataset.sort;
+          if (state.sortCol === col) {
+            state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+          } else {
+            state.sortCol = col;
+            state.sortDir = col === 'bank_name' || col === 'bank_group' ? 'asc' : 'desc';
+          }
+          renderOverviewTable();
+        });
+      });
+
+      document.getElementById('scatterMode').addEventListener('change', e => {
+        state.scatterMode = e.target.value;
+        renderRiskScatter();
+      });
+
+      ['wAsset', 'wGrowth', 'wProfit', 'wLiq', 'wBuf'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          state.weights = {
+            asset: Number(document.getElementById('wAsset').value),
+            growth: Number(document.getElementById('wGrowth').value),
+            profit: Number(document.getElementById('wProfit').value),
+            liq: Number(document.getElementById('wLiq').value),
+            buf: Number(document.getElementById('wBuf').value),
+          };
+          renderScorecard();
+        });
+      });
+
+      document.getElementById('resetWeightsBtn').addEventListener('click', () => {
+        state.weights = { asset: 30, growth: 20, profit: 20, liq: 15, buf: 15 };
+        document.getElementById('wAsset').value = 30;
+        document.getElementById('wGrowth').value = 20;
+        document.getElementById('wProfit').value = 20;
+        document.getElementById('wLiq').value = 15;
+        document.getElementById('wBuf').value = 15;
+        renderScorecard();
+        showToast('Scorecard weights reset to documented defaults (30/20/20/15/15).');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCurrentViewCsv);
+      document.getElementById('closeModalBtn').addEventListener('click', closeBankModal);
+      document.getElementById('bankModal').addEventListener('click', e => {
+        if (e.target.id === 'bankModal') closeBankModal();
+      });
+    }
+
+    function getFilteredQuarterRows() {
+      const [fy, q] = state.quarterKey.split('|');
+      return DATA.quarterly.filter(r =>
+        r.fiscal_year === fy &&
+        r.quarter === q &&
+        (state.sector === 'ALL' || r.bank_group === state.sector)
+      );
+    }
+
+    function updateScopeBadge() {
+      const [fy, q] = state.quarterKey.split('|');
+      const secLabel = state.sector === 'ALL' ? 'All 10 Banks' : state.sector;
+      document.getElementById('activeScopeBadge').textContent = `Active Filter: ${q} ${fy} • ${secLabel}`;
+    }
+
+    // ==================== TAB 1: OVERVIEW ====================
+    function renderOverview() {
+      const rows = getFilteredQuarterRows();
+      const totAdv = rows.reduce((s, r) => s + r.gross_advances_cr, 0);
+      const totDep = rows.reduce((s, r) => s + r.total_deposits_cr, 0);
+      const totGnpa = rows.reduce((s, r) => s + r.gross_npa_cr, 0);
+      const totNnpa = rows.reduce((s, r) => s + r.net_npa_cr, 0);
+
+      const wCd = totDep > 0 ? (totAdv / totDep) * 100 : 0;
+      const wGnpa = totAdv > 0 ? (totGnpa / totAdv) * 100 : 0;
+      const wNnpa = totAdv > 0 ? (totNnpa / totAdv) * 100 : 0;
+      const pcr = totGnpa > 0 ? (1 - totNnpa / totGnpa) * 100 : 0;
+
+      const yoyAdvVals = rows.map(r => r.credit_growth_yoy_pct).filter(v => v !== null && v !== undefined);
+      const avgAdvYoy = yoyAdvVals.length ? yoyAdvVals.reduce((a, b) => a + b, 0) / yoyAdvVals.length : null;
+      const yoyDepVals = rows.map(r => r.deposit_growth_yoy_pct).filter(v => v !== null && v !== undefined);
+      const avgDepYoy = yoyDepVals.length ? yoyDepVals.reduce((a, b) => a + b, 0) / yoyDepVals.length : null;
+
+      document.getElementById('kpiAdvances').textContent = '₹' + fmtNum(totAdv / 100000, 2) + ' L Cr';
+      document.getElementById('kpiAdvancesSub').textContent = avgAdvYoy !== null ? `Mean YoY Growth: ${fmtPct(avgAdvYoy)}` : 'Base fiscal year (FY22)';
+      document.getElementById('kpiDeposits').textContent = '₹' + fmtNum(totDep / 100000, 2) + ' L Cr';
+      document.getElementById('kpiDepositsSub').textContent = avgDepYoy !== null ? `Mean YoY Growth: ${fmtPct(avgDepYoy)}` : 'Base fiscal year (FY22)';
+      document.getElementById('kpiCdRatio').textContent = fmtPct(wCd);
+      document.getElementById('kpiCdSub').textContent = wCd > 82 ? 'Elevated deployment (>82%)' : 'Balanced deployment';
+      document.getElementById('kpiGnpa').textContent = fmtPct(wGnpa);
+      document.getElementById('kpiGnpaSub').textContent = `Gross NPAs: ₹${fmtNum(totGnpa / 1000, 1)}k Cr`;
+      document.getElementById('kpiNnpa').textContent = fmtPct(wNnpa);
+      document.getElementById('kpiNnpaSub').textContent = `Weighted PCR: ${fmtPct(pcr)}`;
+
+      // Chart 1A: Credit vs Deposit Growth YoY
+      const [fy, q] = state.quarterKey.split('|');
+      const sortedGrowth = rows.slice().sort((a, b) => (b.credit_growth_yoy_pct || 0) - (a.credit_growth_yoy_pct || 0));
+      const hasYoy = sortedGrowth.some(r => r.credit_growth_yoy_pct !== null);
+      document.getElementById('growthChartSubtitle').textContent = hasYoy
+        ? `${q} ${fy} YoY Growth (%) across selected banks`
+        : `${q} ${fy} is the base year — select FY2023–FY2025 for YoY growth rates`;
+
+      destroyChart('growthBar');
+      charts.growthBar = new Chart(document.getElementById('growthBarChart'), {
+        type: 'bar',
+        data: {
+          labels: sortedGrowth.map(r => ({SBI:'SBI',BOB:'Bank of Baroda',PNB:'PNB',CAN:'Canara Bank',UBI:'Union Bank',HDFC:'HDFC Bank',ICICI:'ICICI Bank',AXIS:'Axis Bank',KOTAK:'Kotak Mahindra',INDUS:'IndusInd Bank'}[r.bank_id] || r.bank_name)),
+          datasets: [
+            { label: 'Credit Growth YoY %', data: sortedGrowth.map(r => r.credit_growth_yoy_pct || 0), backgroundColor: COLORS.public, borderRadius: 4 },
+            { label: 'Deposit Growth YoY %', data: sortedGrowth.map(r => r.deposit_growth_yoy_pct || 0), backgroundColor: COLORS.deposit, borderRadius: 4 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { x: { grid: { color: '#F1F5F9' }, ticks: { callback: v => v + '%' } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } }
+        }
+      });
+
+      // Chart 1B: Aggregate Advances & Deposits Trajectory
+      const quarters = getUniqueQuarters();
+      const advSeries = [];
+      const depSeries = [];
+      quarters.forEach(qo => {
+        const [f, qr] = qo.key.split('|');
+        const sub = DATA.quarterly.filter(r => r.fiscal_year === f && r.quarter === qr && (state.sector === 'ALL' || r.bank_group === state.sector));
+        advSeries.push(Number((sub.reduce((s, r) => s + r.gross_advances_cr, 0) / 100000).toFixed(2)));
+        depSeries.push(Number((sub.reduce((s, r) => s + r.total_deposits_cr, 0) / 100000).toFixed(2)));
+      });
+
+      destroyChart('balanceTrend');
+      charts.balanceTrend = new Chart(document.getElementById('balanceTrendChart'), {
+        type: 'line',
+        data: {
+          labels: quarters.map(q => q.label.replace('FY20', 'FY')),
+          datasets: [
+            { label: 'Total Deposits (₹ Lakh Cr)', data: depSeries, borderColor: COLORS.deposit, backgroundColor: 'rgba(98,182,203,0.12)', fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: 3 },
+            { label: 'Gross Advances (₹ Lakh Cr)', data: advSeries, borderColor: COLORS.public, backgroundColor: 'rgba(27,73,101,0.12)', fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45 } }, y: { grid: { color: '#F1F5F9' } } }
+        }
+      });
+
+      renderOverviewTable();
+    }
+
+    function cdBadge(band) {
+      if (band.includes('Stretched')) return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">Stretched (&gt;90%)</span>';
+      if (band.includes('Elevated')) return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Elevated (82–90%)</span>';
+      if (band.includes('Balanced')) return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Balanced (70–82%)</span>';
+      return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Conservative (&lt;70%)</span>';
+    }
+
+    function renderOverviewTable() {
+      let rows = getFilteredQuarterRows();
+      if (state.search) {
+        rows = rows.filter(r => r.bank_name.toLowerCase().includes(state.search) || r.bank_group.toLowerCase().includes(state.search));
+      }
+      rows.sort((a, b) => {
+        const av = a[state.sortCol] ?? -999999;
+        const bv = b[state.sortCol] ?? -999999;
+        if (typeof av === 'string') return state.sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+        return state.sortDir === 'asc' ? av - bv : bv - av;
+      });
+
+      const tbody = document.getElementById('bankTableBody');
+      tbody.innerHTML = rows.map(r => `
+        <tr data-bank-id="${r.bank_id}" class="hover:bg-teal-50/50 cursor-pointer transition">
+          <td class="py-3 px-4 font-semibold text-slate-900">${r.bank_name}</td>
+          <td class="py-3 px-3"><span class="text-xs font-medium px-2 py-0.5 rounded ${r.bank_group === 'Private Sector' ? 'bg-teal-50 text-teal-800' : 'bg-sky-50 text-sky-900'}">${r.bank_group}</span></td>
+          <td class="py-3 px-3 text-right font-mono">${fmtNum(r.gross_advances_cr, 0)}</td>
+          <td class="py-3 px-3 text-right font-mono">${fmtPct(r.credit_growth_yoy_pct)}</td>
+          <td class="py-3 px-3 text-right font-mono">${fmtPct(r.deposit_growth_yoy_pct)}</td>
+          <td class="py-3 px-3 text-right font-mono font-semibold">${fmtPct(r.cd_ratio_pct)}</td>
+          <td class="py-3 px-3 text-right font-mono">${fmtPct(r.gnpa_pct)}</td>
+          <td class="py-3 px-3 text-right font-mono">${fmtPct(r.nnpa_pct)}</td>
+          <td class="py-3 px-3 text-right font-mono">${fmtPct(r.roa_pct)}</td>
+          <td class="py-3 px-4">${cdBadge(r.cd_ratio_band)}</td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('tr[data-bank-id]').forEach(tr => {
+        tr.addEventListener('click', () => openBankModal(tr.dataset.bankId));
+      });
+    }
+
+    // ==================== TAB 2: PUBLIC VS PRIVATE ====================
+    function renderSector() {
+      const pub = DATA.sector.filter(r => r.bank_group === 'Public Sector').sort((a, b) => a.period_end_date.localeCompare(b.period_end_date));
+      const prv = DATA.sector.filter(r => r.bank_group === 'Private Sector').sort((a, b) => a.period_end_date.localeCompare(b.period_end_date));
+      const labels = pub.map(r => r.quarter + ' ' + r.fiscal_year.replace('FY20', 'FY'));
+
+      destroyChart('secGnpa');
+      charts.secGnpa = new Chart(document.getElementById('sectorGnpaChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Public Sector GNPA %', data: pub.map(r => r.weighted_gnpa_pct), borderColor: COLORS.public, backgroundColor: COLORS.public, tension: 0.25, borderWidth: 2.5, pointRadius: 3 },
+            { label: 'Private Sector GNPA %', data: prv.map(r => r.weighted_gnpa_pct), borderColor: COLORS.private, backgroundColor: COLORS.private, tension: 0.25, borderWidth: 2.5, pointRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45 } }, y: { grid: { color: '#F1F5F9' }, ticks: { callback: v => v + '%' } } }
+        }
+      });
+
+      destroyChart('secNnpa');
+      charts.secNnpa = new Chart(document.getElementById('sectorNnpaChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Public Sector NNPA %', data: pub.map(r => r.weighted_nnpa_pct), borderColor: COLORS.public, backgroundColor: COLORS.public, tension: 0.25, borderWidth: 2.5, pointRadius: 3 },
+            { label: 'Private Sector NNPA %', data: prv.map(r => r.weighted_nnpa_pct), borderColor: COLORS.private, backgroundColor: COLORS.private, tension: 0.25, borderWidth: 2.5, pointRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45 } }, y: { grid: { color: '#F1F5F9' }, ticks: { callback: v => v + '%' } } }
+        }
+      });
+
+      const tests = DATA.stats.fy25_public_vs_private_tests;
+      const barMetrics = [
+        { k: 'credit_growth_yoy_pct', label: 'Credit YoY %' },
+        { k: 'deposit_growth_yoy_pct', label: 'Deposit YoY %' },
+        { k: 'gnpa_pct', label: 'GNPA %' },
+        { k: 'roa_pct', label: 'ROA %' },
+        { k: 'nim_pct', label: 'NIM %' }
+      ];
+      destroyChart('secBar');
+      charts.secBar = new Chart(document.getElementById('sectorBarChart'), {
+        type: 'bar',
+        data: {
+          labels: barMetrics.map(m => m.label),
+          datasets: [
+            { label: 'Public Sector', data: barMetrics.map(m => tests[m.k].public_mean), backgroundColor: COLORS.public, borderRadius: 4 },
+            { label: 'Private Sector', data: barMetrics.map(m => tests[m.k].private_mean), backgroundColor: COLORS.private, borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { x: { grid: { display: false } }, y: { grid: { color: '#F1F5F9' }, ticks: { callback: v => v + '%' } } }
+        }
+      });
+
+      const labelsMap = {
+        credit_growth_yoy_pct: 'Credit Growth YoY (%)',
+        deposit_growth_yoy_pct: 'Deposit Growth YoY (%)',
+        cd_ratio_pct: 'Credit-Deposit Ratio (%)',
+        gnpa_pct: 'Gross NPA Ratio (%)',
+        nnpa_pct: 'Net NPA Ratio (%)',
+        roa_pct: 'Return on Assets (ROA %)',
+        nim_pct: 'Net Interest Margin (NIM %)'
+      };
+      document.getElementById('welchTableBody').innerHTML = Object.entries(tests).map(([k, v]) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-medium text-slate-900">${labelsMap[k] || k}</td>
+          <td class="py-3 px-3 text-right font-mono">${v.public_mean.toFixed(2)}%</td>
+          <td class="py-3 px-3 text-right font-mono">${v.private_mean.toFixed(2)}%</td>
+          <td class="py-3 px-3 text-right font-mono font-semibold ${v.diff_private_minus_public >= 0 ? 'text-teal-700' : 'text-amber-700'}">${v.diff_private_minus_public >= 0 ? '+' : ''}${v.diff_private_minus_public.toFixed(2)} pp</td>
+          <td class="py-3 px-3 text-right font-mono">${v.p_value < 0.0001 ? '<0.0001' : v.p_value.toFixed(4)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== TAB 3: LENDING & RISK ====================
+    function renderRisk() {
+      renderRiskScatter();
+      const rel = DATA.stats.relationships;
+      const cards = [
+        { title: 'Credit Growth YoY vs. GNPA %', d: rel.credit_growth_vs_gnpa_pct },
+        { title: '4Q Lagged Credit Growth vs. GNPA Δ', d: rel.lagged_credit_growth_vs_gnpa_change },
+        { title: 'CD Ratio % vs. ROA %', d: rel.cd_ratio_vs_roa_pct },
+        { title: 'CD Ratio % vs. GNPA %', d: rel.cd_ratio_vs_gnpa_pct }
+      ];
+      document.getElementById('corrStatsCards').innerHTML = cards.map(c => `
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="text-xs font-semibold text-slate-800">${c.title}</div>
+          <div class="mt-1.5 flex items-center justify-between text-xs font-mono">
+            <span>Pearson r: <strong class="text-slate-900">${c.d.pearson_r >= 0 ? '+' : ''}${c.d.pearson_r.toFixed(3)}</strong></span>
+            <span>Spearman &rho;: <strong class="text-teal-700">${c.d.spearman_rho >= 0 ? '+' : ''}${c.d.spearman_rho.toFixed(3)}</strong></span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-0.5">n = ${c.d.n} &bull; p = ${c.d.pearson_p < 0.0001 ? '<0.0001' : c.d.pearson_p.toFixed(4)}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('trendsTableBody').innerHTML = DATA.trends.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-semibold text-slate-900">${t.bank_name}</td>
+          <td class="py-3 px-3 text-xs">${t.bank_group}</td>
+          <td class="py-3 px-3 text-right font-mono font-semibold text-teal-700">${t.credit_3yr_cagr_pct.toFixed(2)}%</td>
+          <td class="py-3 px-3 text-right font-mono">${t.deposit_3yr_cagr_pct.toFixed(2)}%</td>
+          <td class="py-3 px-3 text-right font-mono ${t.gnpa_slope_pp_per_qtr < 0 ? 'text-emerald-700' : 'text-red-600'}">${t.gnpa_slope_pp_per_qtr.toFixed(3)}</td>
+          <td class="py-3 px-3 text-right font-mono">${t.cd_ratio_slope_pp_per_qtr >= 0 ? '+' : ''}${t.cd_ratio_slope_pp_per_qtr.toFixed(3)}</td>
+          <td class="py-3 px-4 text-right font-mono">${t.roa_slope_pp_per_qtr >= 0 ? '+' : ''}${t.roa_slope_pp_per_qtr.toFixed(3)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderRiskScatter() {
+      const cfg = {
+        credit_vs_gnpa: { x: 'credit_growth_yoy_pct', y: 'gnpa_pct', xLbl: 'Credit Growth YoY (%)', yLbl: 'Gross NPA Ratio (%)' },
+        cd_vs_roa: { x: 'cd_ratio_pct', y: 'roa_pct', xLbl: 'Credit-Deposit Ratio (%)', yLbl: 'Return on Assets (%)' },
+        cd_vs_gnpa: { x: 'cd_ratio_pct', y: 'gnpa_pct', xLbl: 'Credit-Deposit Ratio (%)', yLbl: 'Gross NPA Ratio (%)' }
+      }[state.scatterMode];
+
+      const valid = DATA.quarterly.filter(r => r[cfg.x] !== null && r[cfg.y] !== null && (state.sector === 'ALL' || r.bank_group === state.sector));
+      const pubPts = valid.filter(r => r.bank_group === 'Public Sector').map(r => ({ x: r[cfg.x], y: r[cfg.y], meta: `${r.bank_name} (${r.quarter} ${r.fiscal_year})` }));
+      const prvPts = valid.filter(r => r.bank_group === 'Private Sector').map(r => ({ x: r[cfg.x], y: r[cfg.y], meta: `${r.bank_name} (${r.quarter} ${r.fiscal_year})` }));
+
+      // Compute OLS fit line
+      const n = valid.length;
+      let linePts = [];
+      if (n > 2) {
+        const mx = valid.reduce((s, r) => s + r[cfg.x], 0) / n;
+        const my = valid.reduce((s, r) => s + r[cfg.y], 0) / n;
+        let num = 0, den = 0;
+        valid.forEach(r => { num += (r[cfg.x] - mx) * (r[cfg.y] - my); den += (r[cfg.x] - mx) ** 2; });
+        const slope = den !== 0 ? num / den : 0;
+        const intercept = my - slope * mx;
+        const xs = valid.map(r => r[cfg.x]);
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        linePts = [{ x: minX, y: slope * minX + intercept }, { x: maxX, y: slope * maxX + intercept }];
+      }
+
+      destroyChart('riskScatter');
+      charts.riskScatter = new Chart(document.getElementById('riskScatterChart'), {
+        type: 'scatter',
+        data: {
+          datasets: [
+            { label: 'Public Sector', data: pubPts, backgroundColor: 'rgba(27,73,101,0.78)', pointRadius: 5 },
+            { label: 'Private Sector', data: prvPts, backgroundColor: 'rgba(13,148,136,0.78)', pointRadius: 5 },
+            { label: 'OLS Trendline', data: linePts, type: 'line', borderColor: COLORS.red, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const pt = ctx.raw;
+                  return pt.meta ? `${pt.meta}: (${pt.x.toFixed(2)}%, ${pt.y.toFixed(2)}%)` : `Trend: (${pt.x.toFixed(2)}%, ${pt.y.toFixed(2)}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: cfg.xLbl, font: { size: 11, weight: 'bold' } }, grid: { color: '#F1F5F9' } },
+            y: { title: { display: true, text: cfg.yLbl, font: { size: 11, weight: 'bold' } }, grid: { color: '#F1F5F9' } }
+          }
+        }
+      });
+    }
+
+    // ==================== TAB 4: SCORECARD ====================
+    function computeDynamicScorecard() {
+      const w = state.weights;
+      const sum = w.asset + w.growth + w.profit + w.liq + w.buf;
+      const wa = sum > 0 ? w.asset / sum : 0.2;
+      const wg = sum > 0 ? w.growth / sum : 0.2;
+      const wp = sum > 0 ? w.profit / sum : 0.2;
+      const wl = sum > 0 ? w.liq / sum : 0.2;
+      const wb = sum > 0 ? w.buf / sum : 0.2;
+
+      document.getElementById('lblW1').textContent = (wa * 100).toFixed(0) + '%';
+      document.getElementById('lblW2').textContent = (wg * 100).toFixed(0) + '%';
+      document.getElementById('lblW3').textContent = (wp * 100).toFixed(0) + '%';
+      document.getElementById('lblW4').textContent = (wl * 100).toFixed(0) + '%';
+      document.getElementById('lblW5').textContent = (wb * 100).toFixed(0) + '%';
+
+      const rows = DATA.scorecard.map(r => {
+        const comp = Number((
+          wa * r.pillar_asset_quality +
+          wg * r.pillar_growth +
+          wp * r.pillar_profitability +
+          wl * r.pillar_liquidity +
+          wb * r.pillar_buffers
+        ).toFixed(2));
+        const tier = comp > 75 ? 'Leader (>75)' : comp >= 65 ? 'Strong (65-75)' : comp >= 50 ? 'Moderate (50-65)' : 'Watchlist (<50)';
+        return { ...r, dynamic_score: comp, dynamic_tier: tier };
+      }).sort((a, b) => b.dynamic_score - a.dynamic_score);
+
+      rows.forEach((r, idx) => { r.dynamic_rank = idx + 1; });
+      return rows;
+    }
+
+    function tierBadge(t) {
+      if (t.startsWith('Leader')) return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Leader</span>';
+      if (t.startsWith('Strong')) return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">Strong</span>';
+      if (t.startsWith('Moderate')) return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Moderate</span>';
+      return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">Watchlist</span>';
+    }
+
+    function renderScorecard() {
+      const rows = computeDynamicScorecard();
+      destroyChart('scorecardBar');
+      charts.scorecardBar = new Chart(document.getElementById('scorecardBarChart'), {
+        type: 'bar',
+        data: {
+          labels: rows.map(r => r.bank_name),
+          datasets: [{
+            label: 'Composite Benchmark Score (0–100)',
+            data: rows.map(r => r.dynamic_score),
+            backgroundColor: rows.map(r => r.bank_group === 'Private Sector' ? COLORS.private : COLORS.public),
+            borderRadius: 5
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { min: 0, max: 100, grid: { color: '#F1F5F9' } }, y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } } }
+        }
+      });
+
+      document.getElementById('scorecardTableBody').innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-slate-700">#${r.dynamic_rank}</td>
+          <td class="py-3 px-3 font-semibold text-slate-900">${r.bank_name}</td>
+          <td class="py-3 px-3 text-xs">${r.bank_group}</td>
+          <td class="py-3 px-3 text-right font-mono font-bold text-slate-900">${r.dynamic_score.toFixed(2)}</td>
+          <td class="py-3 px-3">${tierBadge(r.dynamic_tier)}</td>
+          <td class="py-3 px-3 text-right font-mono">${r.pillar_asset_quality.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right font-mono">${r.pillar_growth.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right font-mono">${r.pillar_profitability.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right font-mono">${r.pillar_liquidity.toFixed(1)}</td>
+          <td class="py-3 px-4 text-right font-mono">${r.pillar_buffers.toFixed(1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== BANK MODAL ====================
+    function openBankModal(bankId) {
+      const series = DATA.quarterly.filter(r => r.bank_id === bankId).sort((a, b) => a.period_end_date.localeCompare(b.period_end_date));
+      if (!series.length) return;
+      const latest = series[series.length - 1];
+      document.getElementById('modalBankTitle').textContent = latest.bank_name;
+      document.getElementById('modalBankSub').textContent = `${latest.bank_group} • Latest Snapshot: ${latest.quarter} ${latest.fiscal_year}`;
+
+      document.getElementById('modalKpis').innerHTML = [
+        { l: 'Gross Advances', v: '₹' + fmtNum(latest.gross_advances_cr / 100000, 2) + ' L Cr' },
+        { l: 'CD Ratio', v: fmtPct(latest.cd_ratio_pct) },
+        { l: 'GNPA / NNPA', v: `${latest.gnpa_pct.toFixed(2)}% / ${latest.nnpa_pct.toFixed(2)}%` },
+        { l: 'ROA / CRAR', v: `${latest.roa_pct.toFixed(2)}% / ${latest.crar_pct.toFixed(1)}%` }
+      ].map(k => `
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+          <div class="text-[11px] text-slate-500">${k.l}</div>
+          <div class="text-sm font-bold text-slate-900 mt-0.5">${k.v}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('bankModal').classList.remove('hidden');
+      destroyChart('modalBank');
+      charts.modalBank = new Chart(document.getElementById('modalBankChart'), {
+        type: 'line',
+        data: {
+          labels: series.map(r => r.quarter + ' ' + r.fiscal_year.replace('FY20', 'FY')),
+          datasets: [
+            { label: 'GNPA %', data: series.map(r => r.gnpa_pct), borderColor: COLORS.amber, yAxisID: 'y', tension: 0.25, borderWidth: 2.2 },
+            { label: 'CD Ratio %', data: series.map(r => r.cd_ratio_pct), borderColor: COLORS.private, yAxisID: 'y1', tension: 0.25, borderWidth: 2.2 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: {
+            y: { type: 'linear', position: 'left', title: { display: true, text: 'GNPA %' }, grid: { color: '#F1F5F9' } },
+            y1: { type: 'linear', position: 'right', title: { display: true, text: 'CD Ratio %' }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+    }
+
+    function closeBankModal() {
+      document.getElementById('bankModal').classList.add('hidden');
+    }
+
+    function exportCurrentViewCsv() {
+      let rows = [];
+      let filename = 'BankScope_India_Aryan_Singh.csv';
+      if (state.tab === 'scorecard') {
+        rows = computeDynamicScorecard().map(r => ({
+          Rank: r.dynamic_rank, Bank: r.bank_name, Sector: r.bank_group,
+          Composite_Score: r.dynamic_score, Tier: r.dynamic_tier,
+          Asset_Quality: r.pillar_asset_quality, Growth: r.pillar_growth,
+          Profitability: r.pillar_profitability, Liquidity: r.pillar_liquidity, Buffers: r.pillar_buffers
+        }));
+        filename = 'BankScope_Scorecard_Aryan_Singh.csv';
+      } else {
+        rows = getFilteredQuarterRows();
+        filename = `BankScope_${state.quarterKey.replace('|', '_')}_Aryan_Singh.csv`;
+      }
+      if (!rows.length) return;
+      const headers = Object.keys(rows[0]);
+      const csv = [headers.join(','), ...rows.map(r => headers.map(h => JSON.stringify(r[h] ?? '')).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`);
+    }
+
+    function renderCurrentTab() {
+      updateScopeBadge();
+      if (state.tab === 'overview') renderOverview();
+      else if (state.tab === 'sector') renderSector();
+      else if (state.tab === 'risk') renderRisk();
+      else if (state.tab === 'scorecard') renderScorecard();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      initControls();
+      renderCurrentTab();
+    });
+  </script>
+</body>
+</html>

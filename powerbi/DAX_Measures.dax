@@ -1,0 +1,61 @@
+// ============================================================================
+// BankScope India – Power BI Executive Dashboard DAX Measures
+// Author: Aryan Singh
+// ============================================================================
+
+Total Advances (Cr) =
+SUM(fact_bank_quarterly[gross_advances_cr])
+
+Total Deposits (Cr) =
+SUM(fact_bank_quarterly[total_deposits_cr])
+
+Weighted CD Ratio (%) =
+DIVIDE([Total Advances (Cr)], [Total Deposits (Cr)], 0) * 100
+
+Weighted GNPA (%) =
+DIVIDE(SUM(fact_bank_quarterly[gross_npa_cr]), [Total Advances (Cr)], 0) * 100
+
+Weighted NNPA (%) =
+DIVIDE(SUM(fact_bank_quarterly[net_npa_cr]), [Total Advances (Cr)], 0) * 100
+
+Provision Coverage Ratio (%) =
+(1 - DIVIDE(SUM(fact_bank_quarterly[net_npa_cr]), SUM(fact_bank_quarterly[gross_npa_cr]), 0)) * 100
+
+Credit Growth YoY (%) =
+VAR CurrAdv = [Total Advances (Cr)]
+VAR PrevAdv = CALCULATE([Total Advances (Cr)], SAMEPERIODLASTYEAR(dim_date[Date]))
+RETURN
+    DIVIDE(CurrAdv - PrevAdv, PrevAdv, BLANK()) * 100
+
+Deposit Growth YoY (%) =
+VAR CurrDep = [Total Deposits (Cr)]
+VAR PrevDep = CALCULATE([Total Deposits (Cr)], SAMEPERIODLASTYEAR(dim_date[Date]))
+RETURN
+    DIVIDE(CurrDep - PrevDep, PrevDep, BLANK()) * 100
+
+Credit-Deposit Growth Gap (pp) =
+[Credit Growth YoY (%)] - [Deposit Growth YoY (%)]
+
+Public Sector GNPA (%) =
+CALCULATE([Weighted GNPA (%)], dim_banks[bank_group] = "Public Sector")
+
+Private Sector GNPA (%) =
+CALCULATE([Weighted GNPA (%)], dim_banks[bank_group] = "Private Sector")
+
+Public vs Private GNPA Spread (pp) =
+[Public Sector GNPA (%)] - [Private Sector GNPA (%)]
+
+Scorecard Composite Score =
+AVERAGE(fact_bank_scorecard[composite_score])
+
+Bank Scorecard Rank =
+RANKX(ALLSELECTED(dim_banks[bank_name]), [Scorecard Composite Score], , DESC, DENSE)
+
+CD Ratio Risk Flag =
+SWITCH(
+    TRUE(),
+    [Weighted CD Ratio (%)] > 90, "Stretched (>90%)",
+    [Weighted CD Ratio (%)] > 82, "Elevated (82-90%)",
+    [Weighted CD Ratio (%)] >= 70, "Balanced (70-82%)",
+    "Conservative (<70%)"
+)

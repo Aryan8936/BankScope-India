@@ -1,0 +1,41 @@
+{
+  "name": "BankScope India Executive Theme - Aryan Singh",
+  "dataColors": [
+    "#1B4965",
+    "#008080",
+    "#62B6CB",
+    "#D97706",
+    "#DC2626",
+    "#475569",
+    "#0F766E",
+    "#1E3A8A"
+  ],
+  "background": "#F8FAFC",
+  "foreground": "#0F172A",
+  "tableAccent": "#1B4965",
+  "good": "#0F766E",
+  "neutral": "#D97706",
+  "bad": "#DC2626",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "fontFamily": [
+          {
+            "value": "Segoe UI"
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#E2E8F0"
+              }
+            },
+            "radius": 8
+          }
+        ]
+      }
+    }
+  }
+}

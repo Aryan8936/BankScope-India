@@ -1,0 +1,11 @@
+bank_id,bank_name,bank_group,credit_3yr_cagr_pct,deposit_3yr_cagr_pct,gnpa_slope_pp_per_qtr,cd_ratio_slope_pp_per_qtr,roa_slope_pp_per_qtr
+HDFC,HDFC Bank,Private Sector,26.16,20.92,-0.012,1.438,0.003
+KOTAK,Kotak Mahindra Bank,Private Sector,19.51,15.95,-0.14,0.649,0.018
+ICICI,ICICI Bank,Private Sector,17.11,15.87,-0.231,0.263,0.058
+AXIS,Axis Bank,Private Sector,15.51,14.43,-0.168,0.229,0.043
+BOB,Bank of Baroda,Public Sector,15.14,12.3,-0.431,0.396,0.048
+INDUS,IndusInd Bank,Private Sector,14.2,12.1,-0.019,0.364,0.004
+SBI,State Bank of India,Public Sector,14.19,10.4,-0.231,0.62,0.031
+CAN,Canara Bank,Public Sector,12.37,9.23,-0.365,0.528,0.042
+PNB,Punjab National Bank,Public Sector,11.46,9.01,-0.676,0.409,0.053
+UBI,Union Bank of India,Public Sector,11.4,9.65,-0.653,0.266,0.049

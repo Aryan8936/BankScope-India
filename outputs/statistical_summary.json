@@ -1,0 +1,91 @@
+{
+  "author": "Aryan Singh",
+  "relationships": {
+    "credit_growth_vs_gnpa_pct": {
+      "n": 120,
+      "pearson_r": -0.3457,
+      "pearson_p": 0.0001,
+      "spearman_rho": -0.6263,
+      "spearman_p": 0.0
+    },
+    "credit_growth_vs_nnpa_pct": {
+      "n": 120,
+      "pearson_r": -0.2787,
+      "pearson_p": 0.0021,
+      "spearman_rho": -0.5176,
+      "spearman_p": 0.0
+    },
+    "cd_ratio_vs_gnpa_pct": {
+      "n": 120,
+      "pearson_r": -0.7032,
+      "pearson_p": 0.0,
+      "spearman_rho": -0.8626,
+      "spearman_p": 0.0
+    },
+    "cd_ratio_vs_roa_pct": {
+      "n": 120,
+      "pearson_r": 0.6807,
+      "pearson_p": 0.0,
+      "spearman_rho": 0.7912,
+      "spearman_p": 0.0
+    },
+    "lagged_credit_growth_vs_gnpa_change": {
+      "n": 80,
+      "pearson_r": 0.3891,
+      "pearson_p": 0.0004,
+      "spearman_rho": 0.7006,
+      "spearman_p": 0.0
+    }
+  },
+  "fy25_public_vs_private_tests": {
+    "credit_growth_yoy_pct": {
+      "public_mean": 12.51,
+      "private_mean": 17.3,
+      "diff_private_minus_public": 4.79,
+      "welch_t_stat": -2.236,
+      "p_value": 0.0369
+    },
+    "deposit_growth_yoy_pct": {
+      "public_mean": 10.09,
+      "private_mean": 15.46,
+      "diff_private_minus_public": 5.38,
+      "welch_t_stat": -7.219,
+      "p_value": 0.0
+    },
+    "cd_ratio_pct": {
+      "public_mean": 75.45,
+      "private_mean": 87.85,
+      "diff_private_minus_public": 12.4,
+      "welch_t_stat": -7.51,
+      "p_value": 0.0
+    },
+    "gnpa_pct": {
+      "public_mean": 3.32,
+      "private_mean": 1.75,
+      "diff_private_minus_public": -1.57,
+      "welch_t_stat": 6.209,
+      "p_value": 0.0
+    },
+    "nnpa_pct": {
+      "public_mean": 0.68,
+      "private_mean": 0.48,
+      "diff_private_minus_public": -0.2,
+      "welch_t_stat": 3.843,
+      "p_value": 0.0004
+    },
+    "roa_pct": {
+      "public_mean": 1.02,
+      "private_mean": 1.86,
+      "diff_private_minus_public": 0.84,
+      "welch_t_stat": -8.789,
+      "p_value": 0.0
+    },
+    "nim_pct": {
+      "public_mean": 2.93,
+      "private_mean": 4.14,
+      "diff_private_minus_public": 1.21,
+      "welch_t_stat": -10.281,
+      "p_value": 0.0
+    }
+  }
+}
